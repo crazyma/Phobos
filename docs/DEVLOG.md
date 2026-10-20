@@ -7,6 +7,15 @@
 
 ## ✅ 已完成
 
+### 2026-10-20
+
+- [x] **執行 ETL `morning`＋`evening` 全量同步（`sync_run #434`／`#435`，皆 `success`）**——距上次批次（#433，08-13）兩個月，所有球員狀態與數據更新到今天。
+  - **新進 15 筆異動**（`transaction_events` 243→258），投影結果：鄧愷威 Sugar Land(aaa) → **Houston Astros(mlb)**（09-28 recalled、10-01 activated）；鄭宗哲 Worcester(aaa) → **Boston Red Sox(mlb)**（09-28 recalled）；費爾柴德 09-03 曾上水手、09-08 DFA、09-11 outright 回 **Tacoma(aaa)**；林昱珉 09-17～09-24 進出 Development List，仍在 **Reno(aaa)**；李灝宇維持 **Detroit Tigers(mlb)**。五人 health 皆 `active`，evening 對帳**無 reconciliation 警告**。
+  - **manual event #6153 已不再是費爾柴德的決定性事件**（現為 #6498 outright），站上結果不再依賴成因 B；但 `sign-minor-league-projection` 票的根因與該補錄的清理仍待處理。
+  - 逐場 `game_batting_lines` 1544→1623、`game_pitching_lines` 277→294；最後出賽日：李灝宇 09-27、費爾柴德 09-20、鄭宗哲 09-18、鄧愷威 09-19、林昱珉 09-16。
+  - **`games` 68→0 屬預期**：forward 視窗 10-12～10-26 內七支追蹤球隊的 schedule `totalGames` 全為 0（球季已結束），`delete_games_outside_window` 依設計清掉舊列。
+  - warning 與既往同模式（`season_stats` 丟 5579／6038、`transactions` 15 個 team ref 設 NULL）；`raw_retention` 刪 198 筆過期 payload。
+
 ### 2026-08-13
 
 - [x] **UI 拉皮票 01 完成——`/players` 換上雜誌風名冊，全站設計地基一併落地**（票 `.scratch/ui-reskin-v2/issues/01-roster-with-design-foundation.md`，切片整合分支 `feat/ui-reskin-v2`）。
