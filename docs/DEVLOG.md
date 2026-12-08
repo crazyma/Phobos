@@ -7,6 +7,10 @@
 
 ## ✅ 已完成
 
+### 2026-12-09
+
+- [x] **評估部署到 Cloudflare 的可行性**——全文見 `plan/deploy-cloudflare-2026-12-09.md`。結論：可行、難度中等。Web 上 Workers（建議 OpenNext 而非實驗性的 vinext），需改 3 處：模組層級 DB pool（12 個模組依賴）、名詞 frontmatter 執行期 `fs` 讀檔、ISR（4 條路由）。Postgres 改外部託管＋Hyperdrive（不考慮 D1）。ETL 建議留在 Cloudflare 以外。實際上需 Workers Paid（US$5／月）。**多數結論依文件推論、未實測**。後續待決項見「待決問題」。
+
 ### 2026-12-08
 
 - [x] **執行 ETL `morning`＋`evening` 全量同步（`sync_run #436`／`#437`，皆 `success`）**——距上次批次（#435，10-20）七週，補到休賽季。
@@ -544,6 +548,7 @@
 - [x] ~~**（2026-07-27 ETL 整合浮現）`affiliation` enum 的 `free_agent` 不可達**~~ → **已定：補對照**（2026-07-27，batu）。新增 `transaction_type` enum 值 `declare_fa`（migration `0001`），StatsAPI「Declared Free Agency」/typeCode `DFA` → `declare_fa` → 投影 `free_agent`（清隊、重設 active）。spec-01 §B.3/§C.3 已更新。
 - [x] ~~**（2026-07-27 ETL 整合浮現）`season_pitching_stats.lob_pct` 的層級範圍**~~ → **已定：所有層級皆算**（2026-07-27，batu）。移除 MLB-only（sabermetrics）閘門；LOB% 由計數欄自算、每層級皆有輸入，且投手表無 `hbp` 欄故 services 無法事後重算 → 必須 ETL 落庫。
 - [x] ~~**（2026-07-27 evening 對帳浮現）下放小聯盟球員顯示錯隊**~~ → **已修正**（2026-07-27，票 `.scratch/projection-assign-fix/issues/01` 完成，見 ✅ 已完成）。費爾柴德(656413) SEA/MLB→Tacoma(529/3A)、林昱珉(801179) AZ/MLB→Reno(2310/3A)。根因：小聯盟「assigned to [隊]」異動（typeCode ASG）被歸 `other`、投影不動隊。正解：新增 `assign` 型別（enum migration `0002`）+ B.3 規則（assign→rostered 於 to_team、無法解析則 no-op 不清隊；以 description 片語與 invited-non-roster/rehab/國家隊區分）。spec-01 B.3/C.3 已更新。
+- [ ] **（2026-12-09 部署評估）要不要部署到 Cloudflare？** 評估見 `plan/deploy-cloudflare-2026-12-09.md`：可行、中等難度，但會推翻 `adr/decisions.md` 的部署選項（Vercel 或自架 `next start`）。建議先在分支上用 `@opennextjs/cloudflare` 做**本機 POC**，取得實際 bundle 大小與完整阻礙清單後再拍板。拍板時一併決定：Postgres 供應商、ISR 保留（R2＋Durable Objects）或改即時渲染、ETL 放哪（建議 Cloudflare 以外）。名詞 frontmatter 改為 build 時產生（plan §3.2）與平台無關，可先做。
 
 ---
 

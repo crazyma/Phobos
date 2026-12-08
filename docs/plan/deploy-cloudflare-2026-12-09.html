@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部署評估 — 把網站搬到 Cloudflare 相關服務（2026-12-09）</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1f2320; --muted: #6b7268; --accent: #8a3324;
+    --line: #e3ddd3; --card: #ffffff; --code-bg: #f0ede6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --fg: #e7e4dd; --muted: #9a9d97; --accent: #d8836a;
+      --line: #2c2f33; --card: #1b1e22; --code-bg: #20232a;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #fbfaf8; --fg: #1f2320; --muted: #6b7268; --accent: #8a3324;
+    --line: #e3ddd3; --card: #ffffff; --code-bg: #f0ede6;
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --fg: #e7e4dd; --muted: #9a9d97; --accent: #d8836a;
+    --line: #2c2f33; --card: #1b1e22; --code-bg: #20232a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    line-height: 1.75; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+  header.page-head { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+  header.page-head h1 { font-size: 1.7rem; margin: 0 0 .5rem; letter-spacing: -0.01em; }
+  header.page-head p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+  .badge {
+    font-size: .78rem; padding: .2rem .6rem; border: 1px solid var(--line);
+    border-radius: 999px; color: var(--muted); background: var(--card);
+  }
+  .badge strong { color: var(--accent); }
+  blockquote {
+    margin: 0 0 1.5rem; padding: .75rem 1rem; background: var(--code-bg);
+    border-left: 3px solid var(--accent); border-radius: 4px; color: var(--muted); font-size: .92rem;
+  }
+  blockquote p { margin: 0 0 .5rem; }
+  blockquote p:last-child { margin: 0; }
+  h2 { font-size: 1.25rem; margin: 2.75rem 0 1rem; padding-top: .25rem; color: var(--fg); }
+  h2::before { content: attr(data-num); color: var(--accent); margin-right: .5rem; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 1.02rem; margin: 1.75rem 0 .75rem; color: var(--fg); }
+  p { margin: 0 0 1rem; }
+  ul, ol { padding-left: 1.4rem; margin: 0 0 1rem; }
+  li { margin-bottom: .35rem; }
+  strong { color: var(--fg); }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .86em;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.25rem;
+  }
+  pre code { background: none; padding: 0; font-size: .82rem; line-height: 1.6; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 1.5rem; font-size: .9rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  }
+  th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th {
+    background: var(--code-bg); font-weight: 600; color: var(--muted);
+    font-size: .8rem; text-transform: uppercase; letter-spacing: .03em;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+  .arch-diagram {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem;
+    white-space: pre; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 1.1rem 1.2rem; overflow-x: auto; color: var(--muted); margin: 0 0 1.25rem;
+  }
+  .todo { list-style: none; padding-left: 0; }
+  .todo li { position: relative; padding-left: 1.6rem; }
+  .todo li::before {
+    content: ""; position: absolute; left: 0; top: .3rem; width: 1rem; height: 1rem;
+    border: 1.5px solid var(--muted); border-radius: 4px;
+  }
+  .todo li.done::before {
+    content: "\2713"; border-color: var(--accent); color: var(--accent);
+    font-size: .8rem; line-height: 1rem; text-align: center; font-weight: 700;
+  }
+  section { margin-bottom: .5rem; }
+  footer.page-foot {
+    margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: .82rem;
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 2rem 1.1rem 4rem; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+    tbody tr { margin-bottom: .75rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    td { border-bottom: 1px solid var(--line); display: flex; gap: .5rem; }
+    td::before { content: attr(data-label); font-weight: 600; color: var(--muted); min-width: 6.5rem; flex-shrink: 0; }
+  }
+
+  /* ── 側邊欄目錄 ──────────────────────────────────────────────────── */
+  html { scroll-behavior: smooth; }
+  h2, h3 { scroll-margin-top: 1.5rem; }
+  .layout { display: flex; align-items: flex-start; max-width: 1180px; margin: 0 auto; }
+  .layout > .wrap { flex: 1 1 auto; min-width: 0; margin: 0 auto; }
+  .toc {
+    position: sticky; top: 0; align-self: flex-start;
+    flex: 0 0 250px; width: 250px; max-height: 100vh; overflow-y: auto;
+    padding: 2.75rem 1rem 2rem 1.5rem; border-right: 1px solid var(--line);
+  }
+  .toc summary {
+    list-style: none; cursor: pointer; user-select: none;
+    font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin-bottom: .75rem; pointer-events: none;
+  }
+  .toc summary::-webkit-details-marker { display: none; }
+  .toc summary::after {
+    content: "\25be"; float: right; transition: transform .15s ease; pointer-events: none;
+  }
+  .toc-box:not([open]) summary::after { transform: rotate(-90deg); }
+  .toc nav ul { list-style: none; padding-left: 0; margin: 0; }
+  .toc nav li { margin: 0; }
+  .toc nav a {
+    display: block; text-decoration: none; color: var(--muted);
+    font-size: .86rem; line-height: 1.4; padding: .32rem .55rem;
+    border-left: 2px solid transparent; border-radius: 0 6px 6px 0;
+    transition: color .12s, background .12s;
+  }
+  .toc nav a:hover { color: var(--fg); background: var(--code-bg); }
+  .toc nav a.active {
+    color: var(--accent); background: var(--code-bg); border-left-color: var(--accent); font-weight: 600;
+  }
+  .toc .toc-num { color: var(--accent); margin-right: .45rem; font-variant-numeric: tabular-nums; }
+  .toc ul.sub { padding-left: .7rem; margin: .1rem 0 .35rem; }
+  .toc ul.sub a { font-size: .8rem; padding: .24rem .55rem; color: var(--muted); }
+  @media (max-width: 960px) {
+    .layout { display: block; }
+    .toc {
+      position: static; width: auto; flex: none; max-height: none; overflow: visible;
+      border-right: none; border-bottom: 1px solid var(--line);
+      padding: 1.1rem 1.25rem; margin: 0;
+    }
+    .toc summary { pointer-events: auto; margin-bottom: 0; }
+    .toc-box[open] summary { margin-bottom: .6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">1</span>結論一覽</a></li><li><a href="#sec-2"><span class="toc-num">2</span>Web 層：OpenNext 還是 vinext</a><ul class="sub"><li><a href="#sec-2-1">查過、確定不是問題的</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">3</span>Web 層需要改的程式（2026-12-09 程式碼盤點）</a><ul class="sub"><li><a href="#sec-3-1">3.1 DB 連線池建在模組層級（主要改動）</a></li><li><a href="#sec-3-2">3.2 名詞 frontmatter 在執行時讀檔</a></li><li><a href="#sec-3-3">3.3 ISR</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">4</span>資料庫：外部 Postgres ＋ Hyperdrive</a></li><li><a href="#sec-5"><span class="toc-num">5</span>ETL：建議留在 Cloudflare 以外</a></li><li><a href="#sec-6"><span class="toc-num">6</span>費用與限制</a></li><li><a href="#sec-7"><span class="toc-num">7</span>下一步建議</a></li><li><a href="#sec-8"><span class="toc-num">8</span>資料來源</a></li></ul></nav></details></aside>
+  <div class="wrap">
+
+  <header class="page-head">
+    <h1>部署評估 — 把網站搬到 Cloudflare 相關服務（2026-12-09）</h1>
+    <p>評估把 Phobos 部署到 Cloudflare 的可行性。結論：<strong>可行，但不是改設定就能上</strong>——Web 層可上 Workers，需改 3 處程式；Postgres 與 Python ETL 不適合硬搬進 Cloudflare 原生服務。整體難度<strong>中等</strong>。<br>⚠️ 本文多數結論<strong>依官方文件推論、尚未實測</strong>。實測數字只有：批次耗時（<code>sync_runs</code>）、DB 大小、程式碼盤點（<code>grep</code>）。下一步建議在分支上做本機 POC（§7）拿到實際 bundle 大小與阻礙清單，再決定是否改 ADR。<br>現行決策：<code>adr/decisions.md</code> §部署為「<strong>Vercel 或自架 <code>next start</code></strong>」。若採用 Cloudflare，需更新該 ADR。</p>
+    <div class="badges"><span class="badge"><strong>類型</strong> 研究/選型</span><span class="badge"><strong>對象</strong> Web（Next.js 16）、Postgres、Python ETL</span><span class="badge"><strong>狀態</strong> 評估完成、未實測、待決是否採用</span><span class="badge"><strong>與 ADR 關係</strong> 會推翻 adr 的部署選項</span></div>
+  </header>
+
+  <section>
+    <h2 id="sec-1" data-num="1">結論一覽</h2>
+    <table>
+    <thead><tr><th>元件</th><th>現況</th><th>Cloudflare 對應</th><th>評估</th></tr></thead>
+    <tbody>
+    <tr><td data-label="元件"><strong>Web</strong>（Next.js 16.2、App Router、MDX）</td><td data-label="現況"><code>next dev</code>／<code>next start</code></td><td data-label="Cloudflare 對應"><strong>Workers</strong>，透過 OpenNext adapter（<code>@opennextjs/cloudflare</code>）或 vinext</td><td data-label="評估">✅ 可行，需改程式（§3）</td></tr>
+    <tr><td data-label="元件"><strong>Postgres</strong>（開發庫約 11 MB）</td><td data-label="現況">本機 docker</td><td data-label="Cloudflare 對應">Cloudflare <strong>無原生 Postgres</strong> ⇒ 外部託管 Postgres ＋ <strong>Hyperdrive</strong> 連線</td><td data-label="評估">✅ 可行，需選供應商（§4）</td></tr>
+    <tr><td data-label="元件"><strong>ETL</strong>（Python／uv、psycopg、一天兩批）</td><td data-label="現況">手動／cron</td><td data-label="Cloudflare 對應"><strong>Containers ＋ Cron Trigger</strong>；或留在 Cloudflare 以外</td><td data-label="評估">⚠️ 可行但不建議硬搬（§5）</td></tr>
+    </tbody>
+    </table>
+    <p><strong>不考慮 D1</strong>：D1 是 SQLite。改用它等於重寫 Drizzle schema（目前用 pg enum、<code>timestamptz</code> 等）與整個 ETL 的 psycopg 寫入層，代價遠大於收益。</p>
+  </section>
+  <section>
+    <h2 id="sec-2" data-num="2">Web 層：OpenNext 還是 vinext</h2>
+    <table>
+    <thead><tr><th></th><th>OpenNext（<code>@opennextjs/cloudflare</code>）</th><th>vinext</th></tr></thead>
+    <tbody>
+    <tr><td data-label="">做法</td><td data-label="OpenNext（`@opennextjs/cloudflare`）">跑<strong>真正的 <code>next build</code></strong>，再把輸出轉成 Worker</td><td data-label="vinext">Cloudflare 以 <strong>Vite 重新實作</strong> Next API 表面</td></tr>
+    <tr><td data-label="">Next 16 支援</td><td data-label="OpenNext（`@opennextjs/cloudflare`）">支援 16 的所有 minor／patch</td><td data-label="vinext">官方稱涵蓋約 <strong>94%</strong> Next 16 API</td></tr>
+    <tr><td data-label="">成熟度</td><td data-label="OpenNext（`@opennextjs/cloudflare`）">既有路徑；Cloudflare 現在把它定位為「維護既有 OpenNext 專案」</td><td data-label="vinext"><strong>實驗性</strong>（2026 初發表）；Cloudflare 現推薦新專案用它</td></tr>
+    <tr><td data-label="">已知缺口</td><td data-label="OpenNext（`@opennextjs/cloudflare`）">Node.js middleware 尚未支援</td><td data-label="vinext">長尾功能覆蓋較少</td></tr>
+    </tbody>
+    </table>
+    <p><strong>建議先走 OpenNext</strong>：它吃真正的 Next 編譯產物，比較不會踩到重新實作沒覆蓋的邊角——我們用到 <code>@next/mdx</code>（<code>next.config.ts</code>）、<code>generateStaticParams</code>＋<code>dynamicParams = false</code>、路由層 <code>revalidate</code>，這些在 vinext 的支援度未查證。vinext 可用 <code>vinext check</code> 掃一次當對照。</p>
+    <h3 id="sec-2-1">查過、確定不是問題的</h3>
+    <ul>
+    <li><strong>無 middleware</strong>（<code>middleware.ts</code>／<code>proxy.ts</code> 皆不存在）⇒ OpenNext 不支援 Node middleware 的限制不影響我們。</li>
+    <li><strong>未使用 <code>next/image</code></strong> ⇒ 不需設定 Cloudflare Images loader。</li>
+    <li><strong>字型走 <code>next/font/google</code></strong>，build 時處理。</li>
+    <li><strong><code>pg</code> 版本 8.22</strong> ≥ Hyperdrive 要求的最低版 8.16.3；Cloudflare 文件把 <code>pg</code> 列為 Hyperdrive 的推薦 driver，Drizzle 的 <code>node-postgres</code> adapter 可直接沿用。</li>
+    <li><code>next.config.ts</code> 的 <code>typescript.ignoreBuildErrors: true</code>（因 TS7／tsgo）不影響 OpenNext——它照樣呼叫 <code>next build</code>。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-3" data-num="3">Web 層需要改的程式（2026-12-09 程式碼盤點）</h2>
+    <h3 id="sec-3-1">3.1 DB 連線池建在模組層級（主要改動）</h3>
+    <p><code>lib/db/client.ts</code> 在模組載入時 <code>new Pool({ connectionString })</code> 並匯出單例 <code>db</code>。Workers 的 I/O 物件<strong>不能跨請求共用</strong>：第一個請求建立的 socket，第二個請求再用就會出錯。</p>
+    <ul>
+    <li>需改為<strong>每個請求取得自己的連線</strong>（例如 <code>getDb()</code> 外包 <code>React.cache</code>，連線字串來自 Hyperdrive binding）。</li>
+    <li>影響範圍：<strong>12 個模組</strong>匯入 <code>db/client</code>——<code>lib/services/</code> 下的 <code>home</code>、<code>players</code>、<code>player-detail</code>、<code>player-seasons</code>、<code>player-recent</code>、<code>player-upcoming</code>、<code>player-trend</code>、<code>team-map</code>、<code>team-logo</code>、<code>sync</code>，加上 <code>lib/seo/sitemap.ts</code>、<code>lib/glossary/examples-db.ts</code>。</li>
+    <li>多數 service 已接受可注入的 <code>db</code> 參數（預設值才是單例，如 <code>getHome(db = defaultDb, …)</code>），改動應以「換掉預設值來源」為主。</li>
+    <li>順帶可解掉 DEVLOG「未來 Phase」的 <code>loadTeamMap()</code> 請求級快取——同樣是 <code>React.cache()</code>。</li>
+    </ul>
+    <h3 id="sec-3-2">3.2 名詞 frontmatter 在執行時讀檔</h3>
+    <p><code>lib/glossary/content.ts</code> 以 <code>fs.readdirSync</code>／<code>readFileSync</code> 讀 <code>content/glossary/*.mdx</code>（約 96 KB）。呼叫者包括 <code>lib/services/home.ts</code> 與 <code>lib/seo/sitemap.ts</code>，兩者都在<strong>執行期</strong>跑（首頁 <code>revalidate = 1800</code>），不只是 build 時。</p>
+    <ul>
+    <li>Workers 沒有真正的檔案系統 ⇒ 改為 <strong>build 時產生 JSON</strong>（或靜態 import），執行期只讀打包好的資料。</li>
+    <li>改動小，且與 Cloudflare 無關也是合理的整理。</li>
+    </ul>
+    <h3 id="sec-3-3">3.3 ISR</h3>
+    <p>4 條路由設了 <code>revalidate = 1800</code>：<code>/</code>、<code>/players</code>、<code>/players/[id]</code>、<code>/glossary/[slug]</code>（<code>/glossary</code> 為 <code>force-static</code>）。</p>
+    <ul>
+    <li>OpenNext 上要讓 ISR 運作，需設定 <strong>R2 當 incremental cache</strong>，再加上 <strong>Durable Objects 當 revalidation 佇列</strong>。</li>
+    <li>替代方案：拿掉 ISR、改即時渲染，靠 Hyperdrive 的查詢快取與 HTTP <code>Cache-Control</code> 撐流量。站台規模（5 名球員）下這可能更簡單。</li>
+    <li>與 DEVLOG「未來 Phase：ISR 升級為 ETL 完成後 on-demand revalidate」相關——若走 Cloudflare，那項的實作方式會跟著變。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-4" data-num="4">資料庫：外部 Postgres ＋ Hyperdrive</h2>
+    <ul>
+    <li>Hyperdrive 負責連線池與查詢快取，Workers 透過 binding 連到外部 Postgres；Free 與 Paid 方案都可用。</li>
+    <li>Cloudflare 文件列出的託管商包括 Neon、pgEdge、Prisma Postgres 等。<strong>開發庫約 11 MB</strong>（2026-08-06 <code>raw-payloads-retention</code> 後實測），應在多數供應商的免費額度內——<strong>選定時再確認當下額度</strong>。</li>
+    <li><strong>Schema 擁有權不變</strong>：Drizzle 仍是唯一的 migration 來源，<code>pnpm db:migrate</code> 指向雲端庫即可。</li>
+    <li>ETL 直連同一個庫（不經 Hyperdrive），維持 ADR §3「經 Postgres 與 Web 解耦」。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-5" data-num="5">ETL：建議留在 Cloudflare 以外</h2>
+    <p>實測批次耗時（<code>sync_runs</code> #434–#437）：<strong><code>morning</code> 約 115 秒、<code>evening</code> 約 12 秒</strong>。</p>
+    <table>
+    <thead><tr><th>選項</th><th>說明</th><th>評估</th></tr></thead>
+    <tbody>
+    <tr><td data-label="選項"><strong>Python Workers</strong></td><td data-label="說明">跑在 Pyodide 上；<code>psycopg[binary]</code> 是 C 擴充</td><td data-label="評估">❌ <strong>預期不可用（未查證）</strong></td></tr>
+    <tr><td data-label="選項"><strong>Cloudflare Containers ＋ Cron Trigger</strong></td><td data-label="說明">ETL 包成 Docker image；Cron Trigger 觸發 Worker 啟動 container</td><td data-label="評估">✅ 可行；一天兩批、每批約 2 分鐘，應在 Workers Paid 的內含用量內（25 GiB-hours 記憶體、375 vCPU-minutes／月）</td></tr>
+    <tr><td data-label="選項"><strong>Cloudflare 以外的排程</strong>（如 GitHub Actions 排程）</td><td data-label="說明"><code>uv run python -m etl.sync morning</code>／<code>evening</code> 原樣跑</td><td data-label="評估">✅ <strong>最簡單</strong>，改動近乎零</td></tr>
+    </tbody>
+    </table>
+    <p>ETL 只需要連得到 Postgres，與 Web 不共用執行環境（ADR §3）⇒ <strong>沒有必須放在 Cloudflare 的理由</strong>。除非想把所有東西集中在單一平台，否則建議選第三項。</p>
+  </section>
+  <section>
+    <h2 id="sec-6" data-num="6">費用與限制</h2>
+    <table>
+    <thead><tr><th>項目</th><th>Free</th><th>Paid（US$5／月）</th></tr></thead>
+    <tbody>
+    <tr><td data-label="項目">每次請求 CPU 時間</td><td data-label="Free"><strong>10 ms</strong></td><td data-label="Paid（US$5／月）">預設 30 s，可調到 5 min</td></tr>
+    <tr><td data-label="項目">Worker 大小（壓縮後）</td><td data-label="Free">3 MB</td><td data-label="Paid（US$5／月）">10 MB</td></tr>
+    <tr><td data-label="項目">請求數</td><td data-label="Free">100,000／日</td><td data-label="Paid（US$5／月）">無上限（另依用量計費）</td></tr>
+    <tr><td data-label="項目">記憶體</td><td data-label="Free">128 MB</td><td data-label="Paid（US$5／月）">128 MB</td></tr>
+    </tbody>
+    </table>
+    <ul>
+    <li><strong>實際上需要 Workers Paid</strong>：SSR 頁面要查 DB 再渲染 React，很可能超過 Free 的 10 ms CPU。Paid 同時涵蓋 Hyperdrive 與 Containers 的內含用量。</li>
+    <li><strong>Worker 大小上限的文件說法不一</strong>（一頁寫壓縮後 3／10 MB，另一頁寫只看未壓縮 64 MB）；我們的實際大小<strong>要 build 過才知道</strong>。</li>
+    <li>外部 Postgres 另計；規模小，預期可用免費方案。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-7" data-num="7">下一步建議</h2>
+    <ol>
+    <li><strong>本機 POC（低成本、可逆）</strong>：在分支上安裝 <code>@opennextjs/cloudflare</code>，執行 <code>opennextjs-cloudflare build</code> ＋ <code>preview</code>（wrangler 本機模擬），拿到：
+    <ul>
+    <li>實際 bundle 大小（對照 §6 的上限）；</li>
+    <li>§3 三處以外是否還有其他阻礙。</li>
+    </ul></li>
+    <li>POC 結果若可行，再決定：
+    <ul>
+    <li><strong>是否改 ADR</strong>（<code>adr/decisions.md</code> §部署）；</li>
+    <li>Postgres 供應商；</li>
+    <li>ISR 保留（R2＋DO）還是改即時渲染；</li>
+    <li>ETL 放哪（建議 Cloudflare 以外）。</li>
+    </ul></li>
+    <li>拍板後依 <code>/to-tickets</code> 開票：§3.1 DB 連線、§3.2 名詞 frontmatter、§3.3 ISR 可各自成為獨立切片。§3.2 與平台無關，可先做。</li>
+    </ol>
+  </section>
+  <section>
+    <h2 id="sec-8" data-num="8">資料來源</h2>
+    <ul>
+    <li><a href="https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/">Cloudflare：OpenNext 指南</a></li>
+    <li><a href="https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs">Cloudflare：Next.js 指南（推薦 vinext）</a></li>
+    <li><a href="https://blog.cloudflare.com/vinext-nextjs-on-vite/">Cloudflare 部落格：vinext</a></li>
+    <li><a href="https://infoq.com/news/2026/03/cloudflare-vinext-experimental">InfoQ：vinext 實驗性質</a></li>
+    <li><a href="https://vercel.com/kb/guide/next-js-on-vercel-vs-cloudflare">Vercel：Next.js on Vercel vs Cloudflare</a></li>
+    <li><a href="https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/node-postgres">Hyperdrive ＋ node-postgres</a></li>
+    <li><a href="https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm">Hyperdrive ＋ Drizzle</a></li>
+    <li><a href="https://developers.cloudflare.com/workers/platform/limits">Workers 限制</a></li>
+    <li><a href="https://developers.cloudflare.com/workers/platform/pricing/">Workers 定價</a></li>
+    <li><a href="https://developers.cloudflare.com/containers/pricing/">Containers 定價</a></li>
+    <li><a href="https://developers.cloudflare.com/containers/examples/cron">Containers cron 範例</a></li>
+    <li><a href="https://opennext.js.org/cloudflare/former-releases/0.6/caching">OpenNext 快取（R2）</a></li>
+    </ul>
+    <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>plan/</code>（發想脈絡），拍板後的決策入 <code>adr/</code>、可照做的細節入 <code>spec/</code>。_</p>
+  </section>
+
+  <footer class="page-foot">
+    自動由 <code>docs/plan/deploy-cloudflare-2026-12-09.md</code> 產生 · <code>python3 scripts/build_docs.py</code>
+  </footer>
+
+  </div>
+</div>
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc nav a'));
+  if (!links.length) return;
+  var byId = {};
+  var targets = [];
+  links.forEach(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    var el = document.getElementById(id);
+    if (el) { byId[id] = a; targets.push(el); }
+  });
+  if ('IntersectionObserver' in window) {
+    var visible = {};
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+      var active = null;
+      for (var i = 0; i < targets.length; i++) {
+        if (visible[targets[i].id]) { active = targets[i].id; break; }
+      }
+      links.forEach(function (a) { a.classList.remove('active'); });
+      if (active && byId[active]) byId[active].classList.add('active');
+    }, { rootMargin: '0px 0px -70% 0px', threshold: 0 });
+    targets.forEach(function (t) { obs.observe(t); });
+  }
+  // 手機版預設收合目錄
+  var box = document.querySelector('.toc-box');
+  if (box && window.matchMedia('(max-width: 960px)').matches) box.removeAttribute('open');
+})();
+</script>
+</body>
+</html>
