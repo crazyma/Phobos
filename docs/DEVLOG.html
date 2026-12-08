@@ -745,6 +745,14 @@
     </ul></li>
     </ul>
     <ul class="todo">
+    <li class=""><strong>休賽季呈現問題（3 項）</strong>——2026-12-08 同步（<code>sync_run #436</code>／<code>#437</code>）後實際看畫面浮現：規則碰到休賽季才出現的新狀態（DFA、自由球員、長期無賽事）時呈現失準。三項都<strong>不是投影錯誤</strong>，資料本身正確，是 UI／service 層的呈現規則沒考慮到這些狀態。開票前先用 <code>/to-tickets</code>。
+    <ol>
+    <li><strong>DFA 球員被列在「大聯盟現役」分區</strong>。鄭宗哲（<code>dfa / Detroit(116) / mlb</code>）與李灝宇、鄧愷威並列，球員頁 hero 也仍掛「大聯盟」徽章。投影規則讓 DFA 保留原隊與層級（刻意，記錄被誰 DFA），但分區依 <code>level</code> 分組（<code>components/players/players-view.tsx:15</code> 的 <code>mlb: &quot;大聯盟現役&quot;</code>），而 DFA 代表已移出 40 人名單，「現役」不成立。待決：DFA 要另立分區、在卡片上降階呈現，還是只改分區標題。</li>
+    <li><strong>自由球員被放進「層級待確認（Team assignment pending）」分區</strong>。費爾柴德（<code>free_agent</code>、無隊）的狀態是確定的，但 <code>players-view.tsx:105</code> 的規則是「沒有 <code>team</code> 一律進待確認」⇒ 讀者會以為是資料沒抓到。<code>free_agent</code> 這個 affiliation 到 2026-11-02 才第一次真的被走到，故從未在畫面上出現過。應依 <code>affiliation</code> 區分「確定無隊（free agent）」與「真的待確認」。</li>
+    <li><strong>首頁「今日焦點」在休賽季仍顯示兩個半月前的比賽</strong>。<code>lib/services/home.ts</code> 的 <code>getDigestDate</code> 取「今天以前最近一個有出賽的日期」、<strong>沒有時間上限</strong> ⇒ 12 月仍把 9/27 李灝宇 4 打數 0 安打當今日焦點，四格全 0；下方「近期賽果」標的是同一天。近況一句話已能正確判斷「休賽期」，兩處對「現在是不是休賽」的判斷不同源。待決：digest 加回溯上限（超過 N 天就不掛今日焦點，走既有的無賽事分支——<code>home-page.test.tsx:46</code> 已有「只在有賽事時掛出今日焦點」），或休賽季改放別的內容。</li>
+    </ol></li>
+    </ul>
+    <ul class="todo">
     <li class="done"><strong>UI 拉皮：以 <code>Phobos-UI</code> 雜誌風設計改寫前端（原 7 票 → </strong>6 票<strong>，<code>.scratch/ui-reskin-v2/issues/</code>）</strong>——研究見 <code>plan/ui-reskin-2026-08-12.md</code>，六張切片均已完成，詳見 2026-08-13 已完成區。</li>
     <li class="done">票 02：球員個人頁檔案與動態（含隊徽、媒體 mock、出賽預告樣式）——已完成，詳見 2026-08-13 已完成區。</li>
     <li class="done">票 03：球員個人頁數據區（四格重點、可展開完整表、進階數據樣式）——已完成，詳見 2026-08-13 已完成區。</li>
