@@ -7,6 +7,19 @@
 
 ## ✅ 已完成
 
+### 2026-12-08
+
+- [x] **執行 ETL `morning`＋`evening` 全量同步（`sync_run #436`／`#437`，皆 `success`）**——距上次批次（#435，10-20）七週，補到休賽季。
+  - **新進 4 筆異動**（`transaction_events` 258→262），皆 `statsapi`：
+    - **鄭宗哲**：10-29 被 Boston **交易**到 Detroit Tigers（#7098）→ 11-27 Detroit **DFA**（#7099）→ 12-07 `assign` 到 Cangrejeros de Santurce（#7100，冬季聯盟）。投影為 `dfa / Detroit Tigers(116) / mlb`。
+    - **費爾柴德**：11-02 **宣告 free agency**（#7013）。投影為 `free_agent`，無隊——這是 `declare_fa` 對照修好後（2026-07-27）第一次真正走到 `free_agent`。
+    - 李灝宇、鄧愷威、林昱珉無新異動，維持 Detroit(mlb)／Houston(mlb)／Reno(aaa)。
+  - **evening 對帳 2 筆 mismatch，均判斷為上游快照落差、非投影錯誤，未補 manual event**：
+    - 費爾柴德：投影無隊、上游名單快照仍列 Tacoma(529)——小聯盟 FA 後名單快照延遲更新，預期會自行消失。
+    - 鄭宗哲：投影 Detroit(116)、快照 Santurce(685)——685 是冬季聯盟球隊、不在 `teams`（只收 ingested sportIds），`assign` 解析不到隊即 no-op，符合既有「無法解析→不變、不清隊」先例。**下次對帳若鄭宗哲被 outright／釋出，須留意這筆 mismatch 是否掩蓋真實變動。**
+  - 逐場資料無變動（`game_batting_lines` 1623、`game_pitching_lines` 294 不變；`games` 維持 0，休賽季無賽程）。
+  - warning 與既往同模式（`season_stats` 丟 5579／6038、`transactions` 16 個 team ref 設 NULL，較上次多 1 個）；`raw_retention` 刪 260 筆過期 payload。
+
 ### 2026-10-20
 
 - [x] **執行 ETL `morning`＋`evening` 全量同步（`sync_run #434`／`#435`，皆 `success`）**——距上次批次（#433，08-13）兩個月，所有球員狀態與數據更新到今天。
