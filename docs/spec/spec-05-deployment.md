@@ -74,7 +74,26 @@ ssh phobos@<IP> 'bash provision.sh lock-sudo'
 
 ### 1.4 驗證
 
-（票 01 完成時補上實測結果）
+2026-12-09 票 01 完成時實測（IP 以 `<IP>` 代替）：
+
+| 項目 | 方法 | 結果 |
+|---|---|---|
+| 金鑰登入 | `ssh phobos@<IP>` | 成功 |
+| root 登入 | `ssh root@<IP>` | 被拒（publickey） |
+| 密碼登入 | 強制只用密碼認證 | 被拒（publickey） |
+| sshd 生效設定 | `sshd -T` | `permitrootlogin no`、`passwordauthentication no`、`kbdinteractiveauthentication no`、`allowusers phobos` |
+| 暴力破解防護 | OpenSSH 10.2 內建 `PerSourcePenalties` | 生效 |
+| sudo | `sudo -n true` | 失敗（要求密碼）；`lock-sudo` 回報已移除免密碼 sudo |
+| 防火牆 | `linode-cli firewalls view` | inbound DROP；22、80/443 ACCEPT（IPv4/IPv6）；掛在 phobos-web |
+| 外部掃描 port | 從外部連線 | 22、80 有回應；21、25、3000、5432、8080 關閉；443 關閉（02 才會啟動服務，預期如此） |
+| 自動更新 | `unattended-upgrades` | 已啟用；自動重開 04:00 |
+| 時區 | `timedatectl` | Asia/Taipei |
+| swap | `free -h` | 2 GB |
+| OS | `/etc/os-release` | Ubuntu 26.04.1 LTS，kernel 7.0.0-43 |
+| 執行環境 | 各工具版本 | Node v24.23.0、corepack 0.36.0、pnpm 11.15.1、uv 0.13.13、PostgreSQL 16.16（cluster 16/main，只聽 127.0.0.1 與 ::1）、Caddy 2.11.9（active，:80） |
+| 備份 | `linode-cli linodes view` | Backups 已啟用 |
+
+> `/etc/sudoers.d/` 對 phobos 不可讀，無法直接確認免密碼檔已刪；由 `lock-sudo` 在刪除後才輸出成功訊息來判定。直接確認需要 sudo 密碼（`sudo ls /etc/sudoers.d/`）。
 
 ### 1.5 被鎖在外面時
 

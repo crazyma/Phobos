@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** done（2026-12-09）
 
 ## 已拍板的決策（2026-12-09，batu）
 
@@ -28,17 +28,19 @@
 
 ## 驗收
 
-- [ ] SSH 公鑰已上傳到 Linode profile
-- [ ] Cloud Firewall 預設拒絕所有入站流量，只允許 TCP 22／80／443（IPv4 與 IPv6），並已掛到 VM 上
-- [ ] VM 規格符合上述決策、Backups 已啟用；root 密碼存在 batu 的密碼管理器，不在 repo 也不在 shell history
-- [ ] 能以部署帳號用金鑰 SSH 登入；**root 登入被拒**；**只用密碼的登入被拒**（例如強制關閉金鑰認證來測試）
-- [ ] 部署帳號執行 sudo 時要求輸入密碼
-- [ ] 系統時區是 `Asia/Taipei`；自動安全更新已啟用，需要時在 **04:00** 自動重開機（避開 ETL 的 09:00 和 17:30）
-- [ ] 確認 sshd 版本 ≥ 9.8，且 `PerSourcePenalties` 有生效；不符合就回報 batu，不要自行改用其他方案
-- [ ] swap 已設定
-- [ ] 版本正確：Node 24.x、pnpm 11.x（依 `packageManager`）、uv、Postgres 16、Caddy（確認支援 IP 憑證）
-- [ ] 從外部掃描 port，只有 22／80／443 有回應
-- [ ] 新建部署 runbook（`docs/spec/` 新的一份 spec），寫入本票的步驟與資源 ID（IP 用佔位符）
-- [ ] DEVLOG 回寫
+- [x] SSH 公鑰已上傳到 Linode profile
+- [x] Cloud Firewall 預設拒絕所有入站流量，只允許 TCP 22／80／443（IPv4 與 IPv6），並已掛到 VM 上
+- [x] VM 規格符合上述決策、Backups 已啟用；root 密碼存在 batu 的密碼管理器，不在 repo 也不在 shell history
+- [x] 能以部署帳號用金鑰 SSH 登入；**root 登入被拒**；**只用密碼的登入被拒**（例如強制關閉金鑰認證來測試）
+- [x] 部署帳號執行 sudo 時要求輸入密碼
+- [x] 系統時區是 `Asia/Taipei`；自動安全更新已啟用，需要時在 **04:00** 自動重開機（避開 ETL 的 09:00 和 17:30）
+- [x] 確認 sshd 版本 ≥ 9.8，且 `PerSourcePenalties` 有生效；不符合就回報 batu，不要自行改用其他方案
+- [x] swap 已設定
+- [x] 版本正確：Node 24.x、pnpm 11.x（依 `packageManager`）、uv、Postgres 16、Caddy（確認支援 IP 憑證）
+- [x] 從外部掃描 port，只有 22／80／443 有回應
+- [x] 新建部署 runbook（`docs/spec/` 新的一份 spec），寫入本票的步驟與資源 ID（IP 用佔位符）
+- [x] DEVLOG 回寫
 
 ## Comments
+
+- 2026-12-09：完成。實測結果見 `docs/spec/spec-05-deployment.md` §1.4。sudo 免密碼檔的刪除由 `lock-sudo` 回報成功判定，直接確認需 sudo 密碼。

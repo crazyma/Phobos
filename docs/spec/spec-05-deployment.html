@@ -212,7 +212,27 @@
     
     ssh phobos@&lt;IP&gt; &#x27;bash provision.sh lock-sudo&#x27;</code></pre>
     <h3 id="sec-2-4">1.4 驗證</h3>
-    <p>（票 01 完成時補上實測結果）</p>
+    <p>2026-12-09 票 01 完成時實測（IP 以 <code>&lt;IP&gt;</code> 代替）：</p>
+    <table>
+    <thead><tr><th>項目</th><th>方法</th><th>結果</th></tr></thead>
+    <tbody>
+    <tr><td data-label="項目">金鑰登入</td><td data-label="方法"><code>ssh phobos@&lt;IP&gt;</code></td><td data-label="結果">成功</td></tr>
+    <tr><td data-label="項目">root 登入</td><td data-label="方法"><code>ssh root@&lt;IP&gt;</code></td><td data-label="結果">被拒（publickey）</td></tr>
+    <tr><td data-label="項目">密碼登入</td><td data-label="方法">強制只用密碼認證</td><td data-label="結果">被拒（publickey）</td></tr>
+    <tr><td data-label="項目">sshd 生效設定</td><td data-label="方法"><code>sshd -T</code></td><td data-label="結果"><code>permitrootlogin no</code>、<code>passwordauthentication no</code>、<code>kbdinteractiveauthentication no</code>、<code>allowusers phobos</code></td></tr>
+    <tr><td data-label="項目">暴力破解防護</td><td data-label="方法">OpenSSH 10.2 內建 <code>PerSourcePenalties</code></td><td data-label="結果">生效</td></tr>
+    <tr><td data-label="項目">sudo</td><td data-label="方法"><code>sudo -n true</code></td><td data-label="結果">失敗（要求密碼）；<code>lock-sudo</code> 回報已移除免密碼 sudo</td></tr>
+    <tr><td data-label="項目">防火牆</td><td data-label="方法"><code>linode-cli firewalls view</code></td><td data-label="結果">inbound DROP；22、80/443 ACCEPT（IPv4/IPv6）；掛在 phobos-web</td></tr>
+    <tr><td data-label="項目">外部掃描 port</td><td data-label="方法">從外部連線</td><td data-label="結果">22、80 有回應；21、25、3000、5432、8080 關閉；443 關閉（02 才會啟動服務，預期如此）</td></tr>
+    <tr><td data-label="項目">自動更新</td><td data-label="方法"><code>unattended-upgrades</code></td><td data-label="結果">已啟用；自動重開 04:00</td></tr>
+    <tr><td data-label="項目">時區</td><td data-label="方法"><code>timedatectl</code></td><td data-label="結果">Asia/Taipei</td></tr>
+    <tr><td data-label="項目">swap</td><td data-label="方法"><code>free -h</code></td><td data-label="結果">2 GB</td></tr>
+    <tr><td data-label="項目">OS</td><td data-label="方法"><code>/etc/os-release</code></td><td data-label="結果">Ubuntu 26.04.1 LTS，kernel 7.0.0-43</td></tr>
+    <tr><td data-label="項目">執行環境</td><td data-label="方法">各工具版本</td><td data-label="結果">Node v24.23.0、corepack 0.36.0、pnpm 11.15.1、uv 0.13.13、PostgreSQL 16.16（cluster 16/main，只聽 127.0.0.1 與 ::1）、Caddy 2.11.9（active，:80）</td></tr>
+    <tr><td data-label="項目">備份</td><td data-label="方法"><code>linode-cli linodes view</code></td><td data-label="結果">Backups 已啟用</td></tr>
+    </tbody>
+    </table>
+    <blockquote><p><code>/etc/sudoers.d/</code> 對 phobos 不可讀，無法直接確認免密碼檔已刪；由 <code>lock-sudo</code> 在刪除後才輸出成功訊息來判定。直接確認需要 sudo 密碼（<code>sudo ls /etc/sudoers.d/</code>）。</p></blockquote>
     <h3 id="sec-2-5">1.5 被鎖在外面時</h3>
     <p>用 Linode 的 <strong>Lish 網頁主控台</strong>（Cloud Manager → phobos-web → Launch LISH Console），以 root 和密碼管理器裡的 root 密碼登入。Lish 不經過 SSH，所以 sshd 設定錯誤時也能進去。</p>
     <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>spec/</code>（照著能建）。_</p>
