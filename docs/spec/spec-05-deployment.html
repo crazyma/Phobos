@@ -151,7 +151,7 @@
 </head>
 <body>
 <div class="layout">
-  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li></ul></nav></details></aside>
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li></ul></nav></details></aside>
   <div class="wrap">
 
   <header class="page-head">
@@ -261,10 +261,12 @@
     cd etl &amp;&amp; uv run python -m etl.sync evening
     cd .. &amp;&amp; pnpm db:seed                               # 中文隊名 30/30
     cd etl &amp;&amp; uv run python -m etl.sync morning
+    uv run etl backfill                                   # 一次性：2020 至今的逐場歷史（約 4 分鐘），生涯／單季最佳的基準
     uv run etl add-event --player-id 656413 --type assign --date 2026-08-08 --announced 2026-08-08 \
       --to-team-id 529 --description &quot;人工補錄：對齊上游名單（Tacoma Rainiers）。…&quot;   # 對應本機 manual event #6153
     uv run python -m etl.sync manual</code></pre>
     <p>新資料庫的事件 id 會和本機不同（本機 #6153 在 VM 上是 #523），內容相同即可。</p>
+    <blockquote><p>⚠️ <strong>不要漏掉 <code>backfill</code></strong>：兩個批次只抓近期的逐場資料。票 02 第一次上線時漏跑，逐場只有 334／71 筆（本機 1623／294），補跑後才一致。</p></blockquote>
     <h3 id="sec-3-4">2.4 build 與啟動</h3>
     <pre><code>ssh phobos@&lt;IP&gt; &#x27;bash -lc &quot;cd ~/phobos &amp;&amp; pnpm build&quot;&#x27;          # .env 的 NEXT_PUBLIC_SITE_URL 會在這時寫死
     ssh -t phobos@&lt;IP&gt; &#x27;sudo systemctl start phobos-web&#x27;           # batu 執行</code></pre>
@@ -277,13 +279,45 @@
     <tr><td data-label="項目">HTTP → HTTPS</td><td data-label="結果"><code>http://&lt;IP&gt;/</code> 回 308 轉 <code>https://&lt;IP&gt;/</code></td></tr>
     <tr><td data-label="項目">頁面</td><td data-label="結果"><code>/</code>、<code>/players</code>、<code>/players/701678</code>、<code>/glossary</code>、<code>/glossary/babip</code>、<code>/sitemap.xml</code>、<code>/robots.txt</code> 皆 200；名冊頁有中文隊名與 3A 分區</td></tr>
     <tr><td data-label="項目">網址</td><td data-label="結果">sitemap 32 筆 <code>&lt;loc&gt;</code>、robots 的 Sitemap、首頁與球員頁的 <code>og:url</code>／<code>og:image</code> 都是 <code>https://&lt;IP&gt;</code>；全站 0 處 <code>phobos.tw</code></td></tr>
-    <tr><td data-label="項目">資料與本機一致</td><td data-label="結果">球員 5、中文隊名 30、statsapi 事件 261、manual 1；5 名球員投影逐欄相同、事件逐筆相同</td></tr>
+    <tr><td data-label="項目">資料與本機一致</td><td data-label="結果">球員 5、中文隊名 30、statsapi 事件 261、manual 1；補跑 backfill 後，10 張資料表逐欄比對（排除 id 與時間戳）沒有缺列。唯一差異：2021–2022 年新人聯盟 45 筆逐場，本機的 <code>is_home</code>／<code>opponent_team_id</code> 為 null、VM 有值（VM 較完整）</td></tr>
     <tr><td data-label="項目">對帳</td><td data-label="結果">2 筆 mismatch（656413、691907），與本機 2026-12-08 批次相同，已判定為上游快照落差（DEVLOG 2026-12-08）</td></tr>
     <tr><td data-label="項目">自動重啟</td><td data-label="結果"><code>kill -9</code> 網站程序後 systemd 數秒內重啟（<code>NRestarts=1</code>），網站回 200</td></tr>
     <tr><td data-label="項目">重開機</td><td data-label="結果"><code>linode-cli linodes reboot</code> 後開機約 16 秒，postgresql／caddy／phobos-web 皆 active，<code>/players</code> 回 200</td></tr>
     <tr><td data-label="項目">監聽 port</td><td data-label="結果">對外只有 22、80、443；3000、5432、2019（Caddy admin）只聽本機</td></tr>
     </tbody>
     </table>
+  </section>
+  <section>
+    <h2 id="sec-4" data-num="3">ETL 排程（票 03）</h2>
+    <p>基礎設施檔案：</p>
+    <ul>
+    <li><code>deploy/phobos-etl@.service</code>：批次服務（<code>%i</code> = <code>morning</code>／<code>evening</code>／<code>manual</code>），以 <code>phobos</code> 執行。</li>
+    <li><code>deploy/phobos-etl-morning.timer</code>（每天 09:00）、<code>deploy/phobos-etl-evening.timer</code>（每天 17:30），時區明寫 <code>Asia/Taipei</code>。</li>
+    <li><code>deploy/install-etl-timers.sh</code>：安裝上述三個 unit，並把 <code>phobos</code> 加進 <code>systemd-journal</code> 群組（只能讀紀錄）。可重複執行。</li>
+    </ul>
+    <h3 id="sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</h3>
+    <pre><code>ssh -t phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; git pull -q &amp;&amp; sudo bash deploy/install-etl-timers.sh&#x27;</code></pre>
+    <h3 id="sec-4-2">3.2 行為</h3>
+    <ul>
+    <li><strong>錯過補跑</strong>：timer 設 <code>Persistent=true</code>，VM 關機而錯過的那次，開機後會補跑。</li>
+    <li><strong>不重疊</strong>：同一個 unit 執行中，systemd 不會再啟動一次；另外以 <code>flock --nonblock ~/.phobos-etl.lock</code> 保證任何兩個批次（包括不經 systemd 的手動執行）不會同時跑。拿不到鎖就失敗退出，紀錄留在 journal。</li>
+    <li><strong>失敗</strong>：批次失敗會在 <code>sync_runs</code> 留下 <code>failed</code>，unit 也會是 failed 狀態。</li>
+    </ul>
+    <h3 id="sec-4-3">3.3 手動觸發與查紀錄</h3>
+    <pre><code># 手動跑一次（經 systemd，需要 sudo）
+    ssh -t phobos@&lt;IP&gt; &#x27;sudo systemctl start phobos-etl@evening&#x27;
+    
+    # 手動跑一次（不需 sudo；同樣受 flock 保護）
+    ssh phobos@&lt;IP&gt; &#x27;cd ~/phobos/etl &amp;&amp; flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening&#x27;
+    
+    # 下次觸發時間、上次結果
+    ssh phobos@&lt;IP&gt; &#x27;systemctl list-timers &quot;phobos-etl-*&quot;&#x27;
+    ssh phobos@&lt;IP&gt; &#x27;journalctl -u &quot;phobos-etl@*&quot; --since today --no-pager&#x27;
+    
+    # 最近幾次批次的帳
+    ssh phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; set -a &amp;&amp; . ./.env &amp;&amp; set +a &amp;&amp; psql &quot;$DATABASE_URL&quot; -c &quot;select id, kind, status, started_at from sync_runs order by id desc limit 5&quot;&#x27;</code></pre>
+    <h3 id="sec-4-4">3.4 驗證</h3>
+    <p>2026-12-09 實測：unit 檔通過 <code>systemd-analyze verify</code>；下次觸發為 12-10 09:00 與 17:30；兩支 timer 皆 enabled／active、<code>Persistent=yes</code>、服務以 <code>phobos</code> 執行；鎖被佔用時第二個批次退出碼 1；ExecStart 原樣執行 <code>manual</code> 批次為 <code>success</code>（<code>sync_run #4</code>）；<code>phobos</code> 不用 sudo 可讀 journal。<strong>實際排程執行</strong>待 12-10 觀察（見票 03）。</p>
     <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>spec/</code>（照著能建）。_</p>
   </section>
 

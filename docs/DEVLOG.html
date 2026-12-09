@@ -183,6 +183,10 @@
     <ul class="todo">
     <li class="done"><strong><code>linode-deploy</code> 票 02 完成：網站以 <code>https://&lt;IP&gt;</code> 上線，顯示真實資料</strong>（2026-12-09）——Caddy 取得 Let&#x27;s Encrypt <strong>IP 憑證</strong>（shortlived，效期約 6 天、自動續期），HTTP 308 轉 HTTPS；<code>next start</code> 由 systemd 以 <code>phobos</code> 常駐、只聽本機，掛掉自動重啟、重開機自動恢復（以 <code>linode-cli linodes reboot</code> 實測）。Postgres 專屬角色 <code>phobos_app</code>，密碼隨機產生、只存在 VM 的 <code>.env</code>。資料依 migrate → seed → evening → seed → morning → 補錄 manual event 灌入，與本機逐筆一致（球員 5、中文隊名 30、statsapi 事件 261、manual 1、投影相同）；sitemap／robots／OG 皆為 <code>https://&lt;IP&gt;</code>。對帳有 2 筆 mismatch，與本機 12-08 相同、屬已判定的上游快照落差。root 步驟收在 <code>deploy/host-setup.sh</code>；步驟與實測見 <code>spec/spec-05-deployment.md</code> §2。</li>
     </ul>
+    <ul class="todo">
+    <li class="done"><strong><code>linode-deploy</code> 票 03 設定完成：ETL 排程</strong>（2026-12-09）——<code>phobos-etl@.service</code> ＋ morning（09:00）／evening（17:30）兩支 systemd timer，以 <code>phobos</code> 執行、<code>Persistent=true</code> 開機補跑、<code>flock</code> 防止批次重疊；<code>phobos</code> 加入 <code>systemd-journal</code> 可免 sudo 讀紀錄。root 步驟收在 <code>deploy/install-etl-timers.sh</code>。步驟見 <code>spec/spec-05-deployment.md</code> §3。<strong>驗收尚缺實際排程的觀察</strong>（見進行中）。</li>
+    <li class="done"><strong>更正票 02：VM 補跑一次性 <code>etl backfill</code></strong>（2026-12-09）——票 02 結案時只比對事件與投影，漏了逐場資料（VM 334／71 筆 vs 本機 1623／294）。補跑後 10 張表逐欄比對無缺列。順帶發現：<strong>本機</strong>有 45 筆 2021–2022 年新人聯盟逐場（李灝宇 38、林昱珉 7）的 <code>is_home</code>／<code>opponent_team_id</code> 是 null，VM 重抓後有值——推測本機 backfill 時還沒填這兩欄、upsert 也不回頭補。本機想補齊可重跑 <code>uv run etl backfill</code>。</li>
+    </ul>
     <h3 id="sec-1-2">2026-12-08</h3>
     <ul class="todo">
     <li class="done"><strong>執行 ETL <code>morning</code>＋<code>evening</code> 全量同步（<code>sync_run #436</code>／<code>#437</code>，皆 <code>success</code>）</strong>——距上次批次（#435，10-20）七週，補到休賽季。
@@ -755,9 +759,11 @@
     <ul class="todo">
     <li class=""><strong><code>linode-deploy</code>（6 票，<code>.scratch/linode-deploy/issues/</code>）——部署到 Linode</strong>。依據 <code>plan/linode-cli-2026-12-09.md</code>。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：<code>linode-cli configure</code> 是互動式指令，在 Claude Code 用 <code>!</code> 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
     <ul class="todo">
-    <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料（2026-12-09 完成）→ <strong>03</strong> ETL 排程／<strong>04</strong> 備份與還原演練／<strong>05</strong> 一鍵更新部署（三者都只依賴 02，可以平行）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
+    <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料（2026-12-09 完成）→ <strong>03</strong> ETL 排程（2026-12-09 設定完成，等觀察）／<strong>04</strong> 備份與還原演練／<strong>05</strong> 一鍵更新部署（三者都只依賴 02，可以平行）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
     <li><strong>拆票決策（2026-12-09，batu）</strong>：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；<strong>SSH 對所有來源開放</strong>，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 <code>PerSourcePenalties</code>、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；<strong>sudo 要輸入密碼</strong>，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。</li>
     <li class=""><strong>追蹤：2026-12-16 前確認 IP 憑證至少自動續期過一次</strong>（首張憑證效期 12-09～12-16）。從外部查：<code>echo | openssl s_client -connect &lt;IP&gt;:443 2&gt;/dev/null | openssl x509 -noout -dates</code>，<code>notBefore</code> 晚於 12-09 即代表已續期。</li>
+    <li class=""><strong>追蹤（票 03）：觀察 2026-12-10 的 09:00 morning 與 17:30 evening 都在 <code>sync_runs</code> 留下 <code>success</code>，網站 30 分鐘內反映新資料</strong>。查法見 <code>spec/spec-05-deployment.md</code> §3.3。</li>
+    <li class=""><strong>待 batu 決定（票 03）：ETL 磁碟快取會無限成長</strong>——<code>FileCache</code> 的 6 小時 TTL 只在讀取時判斷，過期檔從不刪除（目前 4.4 MB，含 backfill）。</li>
     <li><strong>repo 是公開的</strong>（<code>crazyma/Phobos</code>）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。</li>
     <li>✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；<code>~/.ssh/id_ed25519</code> 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（<code>plan/linode-cli-2026-12-09.md</code> §8，不急）。</li>
     </ul></li>

@@ -140,12 +140,15 @@ cd ~/phobos && pnpm db:migrate && pnpm db:seed      # 第一次 seed：中文隊
 cd etl && uv run python -m etl.sync evening
 cd .. && pnpm db:seed                               # 中文隊名 30/30
 cd etl && uv run python -m etl.sync morning
+uv run etl backfill                                   # 一次性：2020 至今的逐場歷史（約 4 分鐘），生涯／單季最佳的基準
 uv run etl add-event --player-id 656413 --type assign --date 2026-08-08 --announced 2026-08-08 \
   --to-team-id 529 --description "人工補錄：對齊上游名單（Tacoma Rainiers）。…"   # 對應本機 manual event #6153
 uv run python -m etl.sync manual
 ```
 
 新資料庫的事件 id 會和本機不同（本機 #6153 在 VM 上是 #523），內容相同即可。
+
+> ⚠️ **不要漏掉 `backfill`**：兩個批次只抓近期的逐場資料。票 02 第一次上線時漏跑，逐場只有 334／71 筆（本機 1623／294），補跑後才一致。
 
 ### 2.4 build 與啟動
 
@@ -164,11 +167,55 @@ ssh -t phobos@<IP> 'sudo systemctl start phobos-web'           # batu 執行
 | HTTP → HTTPS | `http://<IP>/` 回 308 轉 `https://<IP>/` |
 | 頁面 | `/`、`/players`、`/players/701678`、`/glossary`、`/glossary/babip`、`/sitemap.xml`、`/robots.txt` 皆 200；名冊頁有中文隊名與 3A 分區 |
 | 網址 | sitemap 32 筆 `<loc>`、robots 的 Sitemap、首頁與球員頁的 `og:url`／`og:image` 都是 `https://<IP>`；全站 0 處 `phobos.tw` |
-| 資料與本機一致 | 球員 5、中文隊名 30、statsapi 事件 261、manual 1；5 名球員投影逐欄相同、事件逐筆相同 |
+| 資料與本機一致 | 球員 5、中文隊名 30、statsapi 事件 261、manual 1；補跑 backfill 後，10 張資料表逐欄比對（排除 id 與時間戳）沒有缺列。唯一差異：2021–2022 年新人聯盟 45 筆逐場，本機的 `is_home`／`opponent_team_id` 為 null、VM 有值（VM 較完整） |
 | 對帳 | 2 筆 mismatch（656413、691907），與本機 2026-12-08 批次相同，已判定為上游快照落差（DEVLOG 2026-12-08） |
 | 自動重啟 | `kill -9` 網站程序後 systemd 數秒內重啟（`NRestarts=1`），網站回 200 |
 | 重開機 | `linode-cli linodes reboot` 後開機約 16 秒，postgresql／caddy／phobos-web 皆 active，`/players` 回 200 |
 | 監聽 port | 對外只有 22、80、443；3000、5432、2019（Caddy admin）只聽本機 |
+
+
+---
+
+## 3. ETL 排程（票 03）
+
+基礎設施檔案：
+
+- `deploy/phobos-etl@.service`：批次服務（`%i` = `morning`／`evening`／`manual`），以 `phobos` 執行。
+- `deploy/phobos-etl-morning.timer`（每天 09:00）、`deploy/phobos-etl-evening.timer`（每天 17:30），時區明寫 `Asia/Taipei`。
+- `deploy/install-etl-timers.sh`：安裝上述三個 unit，並把 `phobos` 加進 `systemd-journal` 群組（只能讀紀錄）。可重複執行。
+
+### 3.1 安裝（batu 執行，輸入 sudo 密碼）
+
+```bash
+ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-etl-timers.sh'
+```
+
+### 3.2 行為
+
+- **錯過補跑**：timer 設 `Persistent=true`，VM 關機而錯過的那次，開機後會補跑。
+- **不重疊**：同一個 unit 執行中，systemd 不會再啟動一次；另外以 `flock --nonblock ~/.phobos-etl.lock` 保證任何兩個批次（包括不經 systemd 的手動執行）不會同時跑。拿不到鎖就失敗退出，紀錄留在 journal。
+- **失敗**：批次失敗會在 `sync_runs` 留下 `failed`，unit 也會是 failed 狀態。
+
+### 3.3 手動觸發與查紀錄
+
+```bash
+# 手動跑一次（經 systemd，需要 sudo）
+ssh -t phobos@<IP> 'sudo systemctl start phobos-etl@evening'
+
+# 手動跑一次（不需 sudo；同樣受 flock 保護）
+ssh phobos@<IP> 'cd ~/phobos/etl && flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening'
+
+# 下次觸發時間、上次結果
+ssh phobos@<IP> 'systemctl list-timers "phobos-etl-*"'
+ssh phobos@<IP> 'journalctl -u "phobos-etl@*" --since today --no-pager'
+
+# 最近幾次批次的帳
+ssh phobos@<IP> 'cd ~/phobos && set -a && . ./.env && set +a && psql "$DATABASE_URL" -c "select id, kind, status, started_at from sync_runs order by id desc limit 5"'
+```
+
+### 3.4 驗證
+
+2026-12-09 實測：unit 檔通過 `systemd-analyze verify`；下次觸發為 12-10 09:00 與 17:30；兩支 timer 皆 enabled／active、`Persistent=yes`、服務以 `phobos` 執行；鎖被佔用時第二個批次退出碼 1；ExecStart 原樣執行 `manual` 批次為 `success`（`sync_run #4`）；`phobos` 不用 sudo 可讀 journal。**實際排程執行**待 12-10 觀察（見票 03）。
 
 ---
 

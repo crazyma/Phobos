@@ -37,3 +37,4 @@
 ## Comments
 
 - 2026-12-09：完成。Let's Encrypt IP 憑證一次就申請成功（Caddy 2.11.9，shortlived profile）。需要 root 的步驟收在 `deploy/host-setup.sh`，由 batu 輸入 sudo 密碼執行；DB 密碼只在 VM 的 `.env`。實測結果見 `docs/spec/spec-05-deployment.md` §2.5。補錄的 manual event 在新庫是 #523（本機 #6153）。
+- 2026-12-09（更正）：結案時只比對了事件、投影與隊名，漏了逐場資料——VM 沒跑一次性 `etl backfill`，逐場只有 334／71 筆（本機 1623／294）。開始票 03 前發現並補跑，之後 10 張表逐欄比對無缺列；runbook §2.3 已補上這一步。
