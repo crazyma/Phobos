@@ -151,7 +151,7 @@
 </head>
 <body>
 <div class="layout">
-  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li></ul></nav></details></aside>
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li><li><a href="#sec-5"><span class="toc-num">4</span>備份與復原（票 04）</a><ul class="sub"><li><a href="#sec-5-1">4.1 兩層備份</a></li><li><a href="#sec-5-2">4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）</a></li><li><a href="#sec-5-3">4.3 復原路徑 B：<code>pg_dump</code> 還原資料庫（資料被寫壞、誤刪）</a></li><li><a href="#sec-5-4">4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）</a></li><li><a href="#sec-5-5">4.5 還原演練紀錄</a></li></ul></li></ul></nav></details></aside>
   <div class="wrap">
 
   <header class="page-head">
@@ -173,6 +173,9 @@
     <tr><td data-label="資源">資料庫</td><td data-label="識別">角色 <code>phobos_app</code>、資料庫 <code>phobos</code></td><td data-label="備註">Postgres 16，只聽 <code>127.0.0.1</code>／<code>::1</code>；密碼由 <code>host-setup.sh</code> 隨機產生，只存在 VM 的 <code>.env</code></td></tr>
     <tr><td data-label="資源">網站服務</td><td data-label="識別"><code>phobos-web.service</code></td><td data-label="備註"><code>next start</code> 聽 <code>127.0.0.1:3000</code>，以 <code>phobos</code> 執行；掛掉自動重啟、開機自動啟動</td></tr>
     <tr><td data-label="資源">反向代理</td><td data-label="識別">Caddy（<code>/etc/caddy/Caddyfile</code>）</td><td data-label="備註"><code>https://&lt;IP&gt;</code> → <code>127.0.0.1:3000</code>；Let&#x27;s Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS</td></tr>
+    <tr><td data-label="資源">ETL 排程</td><td data-label="識別"><code>phobos-etl-morning.timer</code>（09:00）、<code>phobos-etl-evening.timer</code>（17:30）</td><td data-label="備註">觸發 <code>phobos-etl@.service</code>，見 §3</td></tr>
+    <tr><td data-label="資源">DB 備份</td><td data-label="識別"><code>phobos-db-backup.timer</code>（01:30）→ <code>~/backups/phobos-*.dump</code></td><td data-label="備註"><code>pg_dump</code> custom format，保留最新 14 份，目錄權限 700，見 §4</td></tr>
+    <tr><td data-label="資源">Linode Backups</td><td data-label="識別">每日時段 <code>W18</code>（UTC 18–20 時＝台灣 02:00–04:00）、週備份星期日</td><td data-label="備註">整機快照，包含當天 01:30 的 dump；US$2.5／月</td></tr>
     </tbody>
     </table>
     <p>秘密的存放位置：root 密碼、<code>phobos</code> 的 sudo 密碼都存在 batu 的密碼管理器；linode-cli token 存在 <code>~/.config/linode-cli</code>。</p>
@@ -318,6 +321,56 @@
     ssh phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; set -a &amp;&amp; . ./.env &amp;&amp; set +a &amp;&amp; psql &quot;$DATABASE_URL&quot; -c &quot;select id, kind, status, started_at from sync_runs order by id desc limit 5&quot;&#x27;</code></pre>
     <h3 id="sec-4-4">3.4 驗證</h3>
     <p>2026-12-09 實測：unit 檔通過 <code>systemd-analyze verify</code>；下次觸發為 12-10 09:00 與 17:30；兩支 timer 皆 enabled／active、<code>Persistent=yes</code>、服務以 <code>phobos</code> 執行；鎖被佔用時第二個批次退出碼 1；ExecStart 原樣執行 <code>manual</code> 批次為 <code>success</code>（<code>sync_run #4</code>）；<code>phobos</code> 不用 sudo 可讀 journal。<strong>實際排程執行</strong>待 12-10 觀察（見票 03）。</p>
+  </section>
+  <section>
+    <h2 id="sec-5" data-num="4">備份與復原（票 04）</h2>
+    <h3 id="sec-5-1">4.1 兩層備份</h3>
+    <table>
+    <thead><tr><th>層</th><th>內容</th><th>頻率／保留</th><th>存放位置</th></tr></thead>
+    <tbody>
+    <tr><td data-label="層"><code>pg_dump</code></td><td data-label="內容">只有資料庫</td><td data-label="頻率／保留">每天 01:30；最新 14 份（以份數計，連續失敗也不會刪光）</td><td data-label="存放位置">VM 的 <code>~/backups/</code></td></tr>
+    <tr><td data-label="層">Linode Backups</td><td data-label="內容">整台機器（含 <code>~/backups/</code> 的 dump）</td><td data-label="頻率／保留">每天 02:00–04:00；Linode 保留每日＋每週＋雙週</td><td data-label="存放位置">Linode 端，VM 以外</td></tr>
+    </tbody>
+    </table>
+    <p><code>pg_dump</code> 排在 Linode 時段之前，所以每份機器快照都含當天的 dump。</p>
+    <p>安裝（batu 執行；也會建立還原演練用的空庫 <code>phobos_restore_drill</code>）：</p>
+    <pre><code>ssh -t phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; git pull -q &amp;&amp; sudo bash deploy/install-backup-timer.sh&#x27;</code></pre>
+    <p>手動備份一次（不需 sudo）：<code>ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/backup-db.sh&#x27;</code></p>
+    <p>把 dump 拷回本機：<code>scp &#x27;phobos@&lt;IP&gt;:backups/phobos-*.dump&#x27; ./</code></p>
+    <h3 id="sec-5-2">4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）</h3>
+    <p>還原到同一台 VM，IP 不變，憑證與 DNS 都不用動。<strong>未演練。</strong></p>
+    <pre><code>linode-cli linodes backups-list 113039340                         # 挑一份 status=successful 的備份，記下 id
+    linode-cli linodes shutdown 113039340
+    linode-cli linodes backup-restore 113039340 &lt;BACKUP_ID&gt; --linode_id 113039340 --overwrite true   # 會先刪掉 VM 上所有磁碟
+    linode-cli linodes boot 113039340</code></pre>
+    <p>開機後：服務都設成開機啟動，會自己起來。資料停在那份快照的時間點，之後的批次會把資料補上；想立刻更新就手動跑一次 <code>evening</code>（§3.3）。</p>
+    <h3 id="sec-5-3">4.3 復原路徑 B：<code>pg_dump</code> 還原資料庫（資料被寫壞、誤刪）</h3>
+    <pre><code># 1. 停網站與所有排程，避免還原時有寫入（batu）
+    ssh -t phobos@&lt;IP&gt; &#x27;sudo systemctl stop phobos-web phobos-etl-morning.timer phobos-etl-evening.timer phobos-db-backup.timer&#x27;
+    
+    # 2. 用指定的 dump 覆蓋正式庫（phobos；單一交易，失敗就整個不生效）
+    ssh phobos@&lt;IP&gt; &#x27;ls -1t ~/backups/&#x27;
+    ssh phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; set -a &amp;&amp; . ./.env &amp;&amp; set +a &amp;&amp; pg_restore --clean --if-exists --no-owner --exit-on-error --single-transaction --dbname=&quot;$DATABASE_URL&quot; ~/backups/&lt;DUMP 檔名&gt;&#x27;
+    
+    # 3. 恢復網站與排程（batu）
+    ssh -t phobos@&lt;IP&gt; &#x27;sudo systemctl start phobos-web phobos-etl-morning.timer phobos-etl-evening.timer phobos-db-backup.timer&#x27;</code></pre>
+    <p><strong>已演練的是「還原到空庫」</strong>（§4.5）；第 2 步「<code>--clean</code> 覆蓋既有庫」尚未演練。沒有把握時，可以先跑一次 <code>install-backup-timer.sh</code> 取得空的 <code>phobos_restore_drill</code>，照 §4.5 還原、確認內容後再做第 2 步。</p>
+    <h3 id="sec-5-4">4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）</h3>
+    <p>DB 裡除了 1 筆 manual event 以外，都能從上游重抓。依序：</p>
+    <ol>
+    <li>§1：SSH key／防火牆（還在就略過）→ 建 VM → <code>provision.sh</code> → batu 設 sudo 密碼 → <code>lock-sudo</code>。<strong>IP 會變</strong>，所有 <code>&lt;IP&gt;</code> 換新值。</li>
+    <li>§2：clone → 相依套件 → <code>host-setup.sh &lt;新 IP&gt;</code> → 灌資料（migrate → seed → evening → seed → morning → <strong>backfill</strong> → 補錄 manual event → manual）→ build → 啟動。</li>
+    <li>§3：<code>install-etl-timers.sh</code>。</li>
+    <li>§4.1：<code>install-backup-timer.sh</code>。</li>
+    </ol>
+    <h3 id="sec-5-5">4.5 還原演練紀錄</h3>
+    <p>2026-12-10：<code>backup-db.sh</code> 產生 288K 的 dump → <code>pg_restore --no-owner --exit-on-error</code> 還原到空的 <code>phobos_restore_drill</code>（0.25 秒）→ 兩庫 13 張表（含 <code>drizzle.__drizzle_migrations</code>）的<strong>筆數與內容雜湊</strong>（整表排序後 md5）全部相同，4 個序號的 <code>last_value</code> 也相同 → <code>DROP DATABASE phobos_restore_drill</code>。</p>
+    <p>演練指令（phobos）：</p>
+    <pre><code>cd ~/phobos &amp;&amp; set -a &amp;&amp; . ./.env &amp;&amp; set +a
+    DRILL_URL=&quot;${DATABASE_URL%/phobos}/phobos_restore_drill&quot;
+    pg_restore --no-owner --exit-on-error --dbname=&quot;$DRILL_URL&quot; &quot;$(ls -1t ~/backups/phobos-*.dump | head -1)&quot;
+    # 逐表比對：select count(*), md5(string_agg(x::text, &#x27;|&#x27; order by x::text)) from &lt;表&gt; x;（兩庫各跑一次）
+    psql &quot;$DATABASE_URL&quot; -c &#x27;DROP DATABASE phobos_restore_drill&#x27;</code></pre>
     <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>spec/</code>（照著能建）。_</p>
   </section>
 

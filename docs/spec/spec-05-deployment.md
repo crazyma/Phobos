@@ -20,6 +20,9 @@
 | 資料庫 | 角色 `phobos_app`、資料庫 `phobos` | Postgres 16，只聽 `127.0.0.1`／`::1`；密碼由 `host-setup.sh` 隨機產生，只存在 VM 的 `.env` |
 | 網站服務 | `phobos-web.service` | `next start` 聽 `127.0.0.1:3000`，以 `phobos` 執行；掛掉自動重啟、開機自動啟動 |
 | 反向代理 | Caddy（`/etc/caddy/Caddyfile`） | `https://<IP>` → `127.0.0.1:3000`；Let's Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS |
+| ETL 排程 | `phobos-etl-morning.timer`（09:00）、`phobos-etl-evening.timer`（17:30） | 觸發 `phobos-etl@.service`，見 §3 |
+| DB 備份 | `phobos-db-backup.timer`（01:30）→ `~/backups/phobos-*.dump` | `pg_dump` custom format，保留最新 14 份，目錄權限 700，見 §4 |
+| Linode Backups | 每日時段 `W18`（UTC 18–20 時＝台灣 02:00–04:00）、週備份星期日 | 整機快照，包含當天 01:30 的 dump；US$2.5／月 |
 
 秘密的存放位置：root 密碼、`phobos` 的 sudo 密碼都存在 batu 的密碼管理器；linode-cli token 存在 `~/.config/linode-cli`。
 
@@ -216,6 +219,82 @@ ssh phobos@<IP> 'cd ~/phobos && set -a && . ./.env && set +a && psql "$DATABASE_
 ### 3.4 驗證
 
 2026-12-09 實測：unit 檔通過 `systemd-analyze verify`；下次觸發為 12-10 09:00 與 17:30；兩支 timer 皆 enabled／active、`Persistent=yes`、服務以 `phobos` 執行；鎖被佔用時第二個批次退出碼 1；ExecStart 原樣執行 `manual` 批次為 `success`（`sync_run #4`）；`phobos` 不用 sudo 可讀 journal。**實際排程執行**待 12-10 觀察（見票 03）。
+
+
+---
+
+## 4. 備份與復原（票 04）
+
+### 4.1 兩層備份
+
+| 層 | 內容 | 頻率／保留 | 存放位置 |
+|---|---|---|---|
+| `pg_dump` | 只有資料庫 | 每天 01:30；最新 14 份（以份數計，連續失敗也不會刪光） | VM 的 `~/backups/` |
+| Linode Backups | 整台機器（含 `~/backups/` 的 dump） | 每天 02:00–04:00；Linode 保留每日＋每週＋雙週 | Linode 端，VM 以外 |
+
+`pg_dump` 排在 Linode 時段之前，所以每份機器快照都含當天的 dump。
+
+安裝（batu 執行；也會建立還原演練用的空庫 `phobos_restore_drill`）：
+
+```bash
+ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-backup-timer.sh'
+```
+
+手動備份一次（不需 sudo）：`ssh phobos@<IP> 'bash ~/phobos/deploy/backup-db.sh'`
+
+把 dump 拷回本機：`scp 'phobos@<IP>:backups/phobos-*.dump' ./`
+
+### 4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）
+
+還原到同一台 VM，IP 不變，憑證與 DNS 都不用動。**未演練。**
+
+```bash
+linode-cli linodes backups-list 113039340                         # 挑一份 status=successful 的備份，記下 id
+linode-cli linodes shutdown 113039340
+linode-cli linodes backup-restore 113039340 <BACKUP_ID> --linode_id 113039340 --overwrite true   # 會先刪掉 VM 上所有磁碟
+linode-cli linodes boot 113039340
+```
+
+開機後：服務都設成開機啟動，會自己起來。資料停在那份快照的時間點，之後的批次會把資料補上；想立刻更新就手動跑一次 `evening`（§3.3）。
+
+### 4.3 復原路徑 B：`pg_dump` 還原資料庫（資料被寫壞、誤刪）
+
+```bash
+# 1. 停網站與所有排程，避免還原時有寫入（batu）
+ssh -t phobos@<IP> 'sudo systemctl stop phobos-web phobos-etl-morning.timer phobos-etl-evening.timer phobos-db-backup.timer'
+
+# 2. 用指定的 dump 覆蓋正式庫（phobos；單一交易，失敗就整個不生效）
+ssh phobos@<IP> 'ls -1t ~/backups/'
+ssh phobos@<IP> 'cd ~/phobos && set -a && . ./.env && set +a && pg_restore --clean --if-exists --no-owner --exit-on-error --single-transaction --dbname="$DATABASE_URL" ~/backups/<DUMP 檔名>'
+
+# 3. 恢復網站與排程（batu）
+ssh -t phobos@<IP> 'sudo systemctl start phobos-web phobos-etl-morning.timer phobos-etl-evening.timer phobos-db-backup.timer'
+```
+
+**已演練的是「還原到空庫」**（§4.5）；第 2 步「`--clean` 覆蓋既有庫」尚未演練。沒有把握時，可以先跑一次 `install-backup-timer.sh` 取得空的 `phobos_restore_drill`，照 §4.5 還原、確認內容後再做第 2 步。
+
+### 4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）
+
+DB 裡除了 1 筆 manual event 以外，都能從上游重抓。依序：
+
+1. §1：SSH key／防火牆（還在就略過）→ 建 VM → `provision.sh` → batu 設 sudo 密碼 → `lock-sudo`。**IP 會變**，所有 `<IP>` 換新值。
+2. §2：clone → 相依套件 → `host-setup.sh <新 IP>` → 灌資料（migrate → seed → evening → seed → morning → **backfill** → 補錄 manual event → manual）→ build → 啟動。
+3. §3：`install-etl-timers.sh`。
+4. §4.1：`install-backup-timer.sh`。
+
+### 4.5 還原演練紀錄
+
+2026-12-10：`backup-db.sh` 產生 288K 的 dump → `pg_restore --no-owner --exit-on-error` 還原到空的 `phobos_restore_drill`（0.25 秒）→ 兩庫 13 張表（含 `drizzle.__drizzle_migrations`）的**筆數與內容雜湊**（整表排序後 md5）全部相同，4 個序號的 `last_value` 也相同 → `DROP DATABASE phobos_restore_drill`。
+
+演練指令（phobos）：
+
+```bash
+cd ~/phobos && set -a && . ./.env && set +a
+DRILL_URL="${DATABASE_URL%/phobos}/phobos_restore_drill"
+pg_restore --no-owner --exit-on-error --dbname="$DRILL_URL" "$(ls -1t ~/backups/phobos-*.dump | head -1)"
+# 逐表比對：select count(*), md5(string_agg(x::text, '|' order by x::text)) from <表> x;（兩庫各跑一次）
+psql "$DATABASE_URL" -c 'DROP DATABASE phobos_restore_drill'
+```
 
 ---
 
