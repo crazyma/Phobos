@@ -446,12 +446,19 @@
 
 ## ▶️ 進行中 / 下一步
 
+- [ ] **下次開工待辦（2026-12-10 寫下）**——部署票只剩觀察項：
+  - [ ] **17:30 之後一次確認三件事**（查法見 `spec/spec-05-deployment.md` §3.3、§4.1）：
+    - [ ] 01:30 第一次自動備份有產生 dump（`ls -l ~/backups/`、`journalctl -u phobos-db-backup`）
+    - [ ] 09:00 `morning` 與 17:30 `evening` 都在 `sync_runs` 留下 `success`（`journalctl -u "phobos-etl@*" --since today`）
+    - [ ] 網站在 30 分鐘內反映新資料：頁尾「資料更新於」變成當天的批次時間
+    - 三項都通過 → **票 03 結案**（勾驗收、Status 改 done、上面鏈條標 ✅）
+  - [ ] **2026-12-16 前確認 IP 憑證至少自動續期過一次**（首張效期 12-09～12-16）：`echo | openssl s_client -connect <IP>:443 2>/dev/null | openssl x509 -noout -dates`，`notBefore` 晚於 12-09 即已續期
+  - 不急：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8）；本機想補齊 45 筆逐場的主客場／對手欄位可重跑 `uv run etl backfill`；票 06 等 batu 買網域。
+  - 日常操作：更新網站 `ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`（§5）；需要 sudo 的步驟一律由 batu 在外部終端機輸入密碼。
+
 - [ ] **`linode-deploy`（6 票，`.scratch/linode-deploy/issues/`）——部署到 Linode**。依據 `plan/linode-cli-2026-12-09.md`。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
   - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ **02** 網站以 `https://<IP>` 上線並顯示真實資料（2026-12-09 完成）→ **03** ETL 排程（2026-12-09 設定完成，等觀察）／✅ **04** 備份與還原演練（2026-12-10 完成）／✅ **05** 一鍵更新部署（2026-12-10 完成）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
   - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
-  - [ ] **追蹤：2026-12-16 前確認 IP 憑證至少自動續期過一次**（首張憑證效期 12-09～12-16）。從外部查：`echo | openssl s_client -connect <IP>:443 2>/dev/null | openssl x509 -noout -dates`，`notBefore` 晚於 12-09 即代表已續期。
-  - [ ] **追蹤（票 03）：觀察 2026-12-10 的 09:00 morning 與 17:30 evening 都在 `sync_runs` 留下 `success`，網站 30 分鐘內反映新資料**。查法見 `spec/spec-05-deployment.md` §3.3。
-  - [ ] **追蹤（票 04）：確認 2026-12-10 01:30 第一次自動備份有產生 dump**（`ls -l ~/backups/`、`journalctl -u phobos-db-backup`）。
   - **repo 是公開的**（`crazyma/Phobos`）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。
   - ✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；`~/.ssh/id_ed25519` 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8，不急）。
 
