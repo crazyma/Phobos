@@ -438,7 +438,7 @@
   - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ **02** 網站以 `https://<IP>` 上線並顯示真實資料 → **03** ETL 排程／**04** 備份與還原演練／**05** 一鍵更新部署（三者都只依賴 02，可以平行）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
   - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
   - **repo 是公開的**（`crazyma/Phobos`）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。
-  - 帳號安全的待辦（batu）：開啟 Linode 帳號 2FA；確認 `~/.ssh/id_ed25519` 有設 passphrase。
+  - ✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；`~/.ssh/id_ed25519` 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8，不急）。
 
 - [ ] **`sign-minor-league-projection`（1 票，`.scratch/sign-minor-league-projection/issues/`）——`sign` 沒有區分小聯盟約，把球員投影上大聯盟名單**。2026-08-13 由 `sync_run #430`／`#432` 的對帳浮現：費爾柴德投影為「水手・mlb(136)」，上游名單快照是「Tacoma・aaa(529)」；站上顯示與實際名單不符。
   - **兩個獨立成因，各自都足以造成這次的錯誤**：**A** `_ROSTER_TYPES` 含 `sign` ⇒ 取 `to_team` 的隊/層級，而小聯盟約的 `to_team` 是**母球團（mlb）**——**實測六筆 `sign` 事件 100% 都是 minor league contract、100% 都投影成 mlb，這條規則對我們的資料從來沒有正確過**，只是多數情況被後續事件蓋掉；**B** 排序鍵 `(effective_date, announced_at, id)` 在同日退化成 `id`——**實測 38 組同日多事件的 `announced_at` 100% 相同**，等於每個多事件日的結果都由 ingest 順序決定。

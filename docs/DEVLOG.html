@@ -755,7 +755,7 @@
     <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料 → <strong>03</strong> ETL 排程／<strong>04</strong> 備份與還原演練／<strong>05</strong> 一鍵更新部署（三者都只依賴 02，可以平行）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
     <li><strong>拆票決策（2026-12-09，batu）</strong>：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；<strong>SSH 對所有來源開放</strong>，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 <code>PerSourcePenalties</code>、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；<strong>sudo 要輸入密碼</strong>，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。</li>
     <li><strong>repo 是公開的</strong>（<code>crazyma/Phobos</code>）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。</li>
-    <li>帳號安全的待辦（batu）：開啟 Linode 帳號 2FA；確認 <code>~/.ssh/id_ed25519</code> 有設 passphrase。</li>
+    <li>✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；<code>~/.ssh/id_ed25519</code> 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（<code>plan/linode-cli-2026-12-09.md</code> §8，不急）。</li>
     </ul></li>
     </ul>
     <ul class="todo">
