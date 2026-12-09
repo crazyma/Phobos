@@ -1,0 +1,14 @@
+# 每日 DB 備份（deploy/backup-db.sh）。由 phobos-db-backup.timer 觸發。
+# 安裝位置：/etc/systemd/system/（由 deploy/install-backup-timer.sh 安裝）。
+[Unit]
+Description=Phobos daily pg_dump backup
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=phobos
+Group=phobos
+ExecStart=/bin/bash /home/phobos/phobos/deploy/backup-db.sh
+TimeoutStartSec=30min
+Nice=10

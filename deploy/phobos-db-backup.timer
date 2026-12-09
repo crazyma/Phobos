@@ -1,0 +1,13 @@
+# 每天台灣時間 01:30 備份 DB。避開 04:00 自動重開、09:00／17:30 ETL；
+# 並排在 Linode Backups 時段（02:00–04:00）之前，讓機器快照包含當天的 dump。
+# Persistent：VM 關機錯過的那次，開機後補跑。
+[Unit]
+Description=Phobos daily DB backup at 01:30 Asia/Taipei
+
+[Timer]
+OnCalendar=*-*-* 01:30:00 Asia/Taipei
+Persistent=true
+Unit=phobos-db-backup.service
+
+[Install]
+WantedBy=timers.target
