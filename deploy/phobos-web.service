@@ -1,0 +1,19 @@
+# Next.js 網站常駐服務。安裝位置：/etc/systemd/system/phobos-web.service（由 deploy/host-setup.sh 安裝）。
+[Unit]
+Description=Phobos web (next start)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=phobos
+Group=phobos
+WorkingDirectory=/home/phobos/phobos
+EnvironmentFile=/home/phobos/phobos/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
