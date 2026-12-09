@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getLastSyncedAt } from "@/lib/services";
-import { getSiteUrl } from "@/lib/site";
+import { getBuildSha, getSiteUrl } from "@/lib/site";
 import { siteOpenGraph, siteTwitter } from "@/lib/seo/open-graph";
 
 const notoSansTC = Noto_Sans_TC({
@@ -28,6 +28,8 @@ export const metadata: Metadata = {
   description: "記錄台灣球員在大聯盟（及 3A/2A）的表現與動態。",
   openGraph: siteOpenGraph,
   twitter: siteTwitter,
+  // Which commit is live; checked by deploy/deploy.sh after a restart.
+  other: { "phobos-build": getBuildSha() },
 };
 
 export default async function RootLayout({
