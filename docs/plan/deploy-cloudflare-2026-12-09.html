@@ -156,7 +156,7 @@
 
   <header class="page-head">
     <h1>部署評估 — 把網站搬到 Cloudflare 相關服務（2026-12-09）</h1>
-    <p>評估把 Phobos 部署到 Cloudflare 的可行性。結論：<strong>可行，但不是改設定就能上</strong>——Web 層可上 Workers，需改 3 處程式；Postgres 與 Python ETL 不適合硬搬進 Cloudflare 原生服務。整體難度<strong>中等</strong>。<br>⚠️ 本文多數結論<strong>依官方文件推論、尚未實測</strong>。實測數字只有：批次耗時（<code>sync_runs</code>）、DB 大小、程式碼盤點（<code>grep</code>）。下一步建議在分支上做本機 POC（§7）拿到實際 bundle 大小與阻礙清單，再決定是否改 ADR。<br>現行決策：<code>adr/decisions.md</code> §部署為「<strong>Vercel 或自架 <code>next start</code></strong>」。若採用 Cloudflare，需更新該 ADR。</p>
+    <p>評估把 Phobos 部署到 Cloudflare 的可行性。結論：<strong>可行，但不是改設定就能上</strong>——Web 層可上 Workers，需改 3 處程式；Postgres 與 Python ETL 不適合硬搬進 Cloudflare 原生服務。整體難度<strong>中等</strong>。<br>⚠️ 本文多數結論<strong>依官方文件推論、尚未實測</strong>。實測數字只有：批次耗時（<code>sync_runs</code>）、DB 大小、程式碼盤點（<code>grep</code>）。下一步建議在分支上做本機 POC（§7）拿到實際 bundle 大小與阻礙清單，再決定是否改 ADR。<br>現行決策：<code>adr/decisions.md</code> §部署為「<strong>Vercel 或自架 <code>next start</code></strong>」。若採用 Cloudflare，需更新該 ADR。<br>與 Google Cloud、Linode 的三方案比較見 <code>plan/deploy-platforms-comparison-2026-12-09.md</code>。</p>
     <div class="badges"><span class="badge"><strong>類型</strong> 研究/選型</span><span class="badge"><strong>對象</strong> Web（Next.js 16）、Postgres、Python ETL</span><span class="badge"><strong>狀態</strong> 評估完成、未實測、待決是否採用</span><span class="badge"><strong>與 ADR 關係</strong> 會推翻 adr 的部署選項</span></div>
   </header>
 

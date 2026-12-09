@@ -7,6 +7,8 @@
 > ⚠️ 本文多數結論**依官方文件推論、尚未實測**。實測數字只有：批次耗時（`sync_runs`）、DB 大小、程式碼盤點（`grep`）。下一步建議在分支上做本機 POC（§7）拿到實際 bundle 大小與阻礙清單，再決定是否改 ADR。
 >
 > 現行決策：`adr/decisions.md` §部署為「**Vercel 或自架 `next start`**」。若採用 Cloudflare，需更新該 ADR。
+>
+> 與 Google Cloud、Linode 的三方案比較見 `plan/deploy-platforms-comparison-2026-12-09.md`。
 
 ---
 
