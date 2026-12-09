@@ -16,7 +16,9 @@
 | Cloud Firewall | `phobos-fw`（id 234227907） | 入站預設 DROP，只允許 TCP 22／80／443（IPv4＋IPv6）；出站 ACCEPT |
 | VM | `phobos-web`（id 113039340） | `jp-tyo-3`／`g6-standard-1`／`linode/ubuntu26.04`／swap 2 GB／Backups 啟用／tag `phobos` |
 | 部署帳號 | `phobos` | 只能用金鑰 SSH；sudo 要輸入密碼 |
-| 程式碼 | `/home/phobos/phobos` | 以 HTTPS clone 公開 repo；正式 `.env` 在此目錄（權限 600，不進版控） |
+| 程式碼（git） | `/home/phobos/phobos` | 以 HTTPS clone 公開 repo；正式 `.env` 在此目錄（權限 600，不進版控）；部署／備份腳本從這裡執行 |
+| 線上版本 | `~/current` → `~/releases/<時間>-<sha>/` | 網站與 ETL 的執行目錄；每次部署一份 release，保留最新 3 份。線上 commit 見 `<meta name="phobos-build">` |
+| 免密碼 sudo | `/etc/sudoers.d/phobos-web-restart` | **只有** `/usr/bin/systemctl restart phobos-web.service` 一條（參數須完全相同）；其他 sudo 都要密碼 |
 | 資料庫 | 角色 `phobos_app`、資料庫 `phobos` | Postgres 16，只聽 `127.0.0.1`／`::1`；密碼由 `host-setup.sh` 隨機產生，只存在 VM 的 `.env` |
 | 網站服務 | `phobos-web.service` | `next start` 聽 `127.0.0.1:3000`，以 `phobos` 執行；掛掉自動重啟、開機自動啟動 |
 | 反向代理 | Caddy（`/etc/caddy/Caddyfile`） | `https://<IP>` → `127.0.0.1:3000`；Let's Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS |
@@ -183,7 +185,7 @@ ssh -t phobos@<IP> 'sudo systemctl start phobos-web'           # batu 執行
 
 基礎設施檔案：
 
-- `deploy/phobos-etl@.service`：批次服務（`%i` = `morning`／`evening`／`manual`），以 `phobos` 執行。
+- `deploy/phobos-etl@.service`：批次服務（`%i` = `morning`／`evening`／`manual`），以 `phobos` 執行；票 05 起執行目錄為 `~/current/etl`（與網站同一個 release）。
 - `deploy/phobos-etl-morning.timer`（每天 09:00）、`deploy/phobos-etl-evening.timer`（每天 17:30），時區明寫 `Asia/Taipei`。
 - `deploy/install-etl-timers.sh`：安裝上述三個 unit，並把 `phobos` 加進 `systemd-journal` 群組（只能讀紀錄）。可重複執行。
 
@@ -206,7 +208,7 @@ ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-etl-t
 ssh -t phobos@<IP> 'sudo systemctl start phobos-etl@evening'
 
 # 手動跑一次（不需 sudo；同樣受 flock 保護）
-ssh phobos@<IP> 'cd ~/phobos/etl && flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening'
+ssh phobos@<IP> 'cd ~/current/etl && flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening'
 
 # 下次觸發時間、上次結果
 ssh phobos@<IP> 'systemctl list-timers "phobos-etl-*"'
@@ -295,6 +297,48 @@ pg_restore --no-owner --exit-on-error --dbname="$DRILL_URL" "$(ls -1t ~/backups/
 # 逐表比對：select count(*), md5(string_agg(x::text, '|' order by x::text)) from <表> x;（兩庫各跑一次）
 psql "$DATABASE_URL" -c 'DROP DATABASE phobos_restore_drill'
 ```
+
+
+---
+
+## 5. 更新部署（票 05）
+
+### 5.1 一個指令（從 Mac 執行）
+
+```bash
+ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'              # 部署 origin/main（平常用這個）
+ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh <ref>'        # 部署指定 branch／commit
+ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh rollback'     # 切回上一版；再執行一次會切回來
+```
+
+流程（`deploy/deploy.sh`）：`git fetch` → 把該 commit 匯出到新的 `~/releases/<時間>-<sha>/`（`.env` 以 symlink 指回 `~/phobos/.env`）→ `pnpm install --frozen-lockfile`、`uv sync --frozen`（依 lockfile，不升級）→ `pnpm db:migrate` → `pnpm build`（帶 `NEXT_PUBLIC_BUILD_SHA`）→ 原子切換 `~/current` → 免密碼重啟 `phobos-web.service` → 等網站回 200 且 `phobos-build` 等於新 sha → `~/phobos` fast-forward 到 origin/main → 清掉舊 release。
+
+- **切換前任何一步失敗**：停止、刪掉這份半成品 release，網站繼續由舊版服務，指令以非 0 結束。
+- **重啟後新版沒起來**（60 秒內沒以新 sha 回應）：自動切回舊版並重啟，指令以非 0 結束。
+- **migration 在 build 之前跑**：build 失敗時 DB 已是新 schema，所以 migration 要寫成舊版程式也能用（先加、下一版再刪）。`rollback` 不會倒回 migration。
+- **ETL**：排程從 `~/current/etl` 執行，下一個批次自動用新版；執行中的批次繼續用它啟動時的 release（目前與上一版都不會被清掉）。
+- 每份 release 實際多佔約 60 MB（`node_modules` 以 hardlink 共用 pnpm store）。
+- 查線上版本：`curl -s https://<IP>/ | grep -o '<meta name="phobos-build"[^>]*>'`
+
+### 5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）
+
+```bash
+ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-redeploy.sh'
+```
+
+寫入 sudoers 規則（以 `visudo -cf` 檢查）、建立 `~/current`（第一次指向 `~/phobos`）、把網站與 ETL 的 unit 改成從 `~/current` 執行並重啟網站。可重複執行。
+
+### 5.3 驗證
+
+2026-12-10 實測：
+
+| 項目 | 結果 |
+|---|---|
+| 部署 main | 一個指令完成；首頁（靜態）與球員頁（動態）的 `phobos-build` 都是 `00c0a62`＝origin/main |
+| 故意 build 失敗 | 只在 VM 建本地分支放入語法錯誤（未推 GitHub）：指令 rc=1 並回報「網站仍由舊版服務」；部署期間每 2 秒打網站共 15 次全為 200；`~/current` 未變；半成品 release 已刪除 |
+| sudo 範圍 | 免密碼只允許 `/usr/bin/systemctl restart phobos-web.service`；`stop`、重啟 caddy、省略 `.service`、啟動 ETL、`sudo true` 全被拒 |
+| ETL | unit 的 WorkingDirectory 為 `~/current/etl`，同指令跑 `manual` 為 success |
+| rollback | 切回上一版（`~/phobos`，無 `phobos-build`）再切回 `00c0a62`，皆正常 |
 
 ---
 

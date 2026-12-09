@@ -151,7 +151,7 @@
 </head>
 <body>
 <div class="layout">
-  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li><li><a href="#sec-5"><span class="toc-num">4</span>備份與復原（票 04）</a><ul class="sub"><li><a href="#sec-5-1">4.1 兩層備份</a></li><li><a href="#sec-5-2">4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）</a></li><li><a href="#sec-5-3">4.3 復原路徑 B：<code>pg_dump</code> 還原資料庫（資料被寫壞、誤刪）</a></li><li><a href="#sec-5-4">4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）</a></li><li><a href="#sec-5-5">4.5 還原演練紀錄</a></li></ul></li></ul></nav></details></aside>
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li><li><a href="#sec-5"><span class="toc-num">4</span>備份與復原（票 04）</a><ul class="sub"><li><a href="#sec-5-1">4.1 兩層備份</a></li><li><a href="#sec-5-2">4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）</a></li><li><a href="#sec-5-3">4.3 復原路徑 B：<code>pg_dump</code> 還原資料庫（資料被寫壞、誤刪）</a></li><li><a href="#sec-5-4">4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）</a></li><li><a href="#sec-5-5">4.5 還原演練紀錄</a></li></ul></li><li><a href="#sec-6"><span class="toc-num">5</span>更新部署（票 05）</a><ul class="sub"><li><a href="#sec-6-1">5.1 一個指令（從 Mac 執行）</a></li><li><a href="#sec-6-2">5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-6-3">5.3 驗證</a></li></ul></li></ul></nav></details></aside>
   <div class="wrap">
 
   <header class="page-head">
@@ -169,7 +169,9 @@
     <tr><td data-label="資源">Cloud Firewall</td><td data-label="識別"><code>phobos-fw</code>（id 234227907）</td><td data-label="備註">入站預設 DROP，只允許 TCP 22／80／443（IPv4＋IPv6）；出站 ACCEPT</td></tr>
     <tr><td data-label="資源">VM</td><td data-label="識別"><code>phobos-web</code>（id 113039340）</td><td data-label="備註"><code>jp-tyo-3</code>／<code>g6-standard-1</code>／<code>linode/ubuntu26.04</code>／swap 2 GB／Backups 啟用／tag <code>phobos</code></td></tr>
     <tr><td data-label="資源">部署帳號</td><td data-label="識別"><code>phobos</code></td><td data-label="備註">只能用金鑰 SSH；sudo 要輸入密碼</td></tr>
-    <tr><td data-label="資源">程式碼</td><td data-label="識別"><code>/home/phobos/phobos</code></td><td data-label="備註">以 HTTPS clone 公開 repo；正式 <code>.env</code> 在此目錄（權限 600，不進版控）</td></tr>
+    <tr><td data-label="資源">程式碼（git）</td><td data-label="識別"><code>/home/phobos/phobos</code></td><td data-label="備註">以 HTTPS clone 公開 repo；正式 <code>.env</code> 在此目錄（權限 600，不進版控）；部署／備份腳本從這裡執行</td></tr>
+    <tr><td data-label="資源">線上版本</td><td data-label="識別"><code>~/current</code> → <code>~/releases/&lt;時間&gt;-&lt;sha&gt;/</code></td><td data-label="備註">網站與 ETL 的執行目錄；每次部署一份 release，保留最新 3 份。線上 commit 見 <code>&lt;meta name=&quot;phobos-build&quot;&gt;</code></td></tr>
+    <tr><td data-label="資源">免密碼 sudo</td><td data-label="識別"><code>/etc/sudoers.d/phobos-web-restart</code></td><td data-label="備註"><strong>只有</strong> <code>/usr/bin/systemctl restart phobos-web.service</code> 一條（參數須完全相同）；其他 sudo 都要密碼</td></tr>
     <tr><td data-label="資源">資料庫</td><td data-label="識別">角色 <code>phobos_app</code>、資料庫 <code>phobos</code></td><td data-label="備註">Postgres 16，只聽 <code>127.0.0.1</code>／<code>::1</code>；密碼由 <code>host-setup.sh</code> 隨機產生，只存在 VM 的 <code>.env</code></td></tr>
     <tr><td data-label="資源">網站服務</td><td data-label="識別"><code>phobos-web.service</code></td><td data-label="備註"><code>next start</code> 聽 <code>127.0.0.1:3000</code>，以 <code>phobos</code> 執行；掛掉自動重啟、開機自動啟動</td></tr>
     <tr><td data-label="資源">反向代理</td><td data-label="識別">Caddy（<code>/etc/caddy/Caddyfile</code>）</td><td data-label="備註"><code>https://&lt;IP&gt;</code> → <code>127.0.0.1:3000</code>；Let&#x27;s Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS</td></tr>
@@ -294,7 +296,7 @@
     <h2 id="sec-4" data-num="3">ETL 排程（票 03）</h2>
     <p>基礎設施檔案：</p>
     <ul>
-    <li><code>deploy/phobos-etl@.service</code>：批次服務（<code>%i</code> = <code>morning</code>／<code>evening</code>／<code>manual</code>），以 <code>phobos</code> 執行。</li>
+    <li><code>deploy/phobos-etl@.service</code>：批次服務（<code>%i</code> = <code>morning</code>／<code>evening</code>／<code>manual</code>），以 <code>phobos</code> 執行；票 05 起執行目錄為 <code>~/current/etl</code>（與網站同一個 release）。</li>
     <li><code>deploy/phobos-etl-morning.timer</code>（每天 09:00）、<code>deploy/phobos-etl-evening.timer</code>（每天 17:30），時區明寫 <code>Asia/Taipei</code>。</li>
     <li><code>deploy/install-etl-timers.sh</code>：安裝上述三個 unit，並把 <code>phobos</code> 加進 <code>systemd-journal</code> 群組（只能讀紀錄）。可重複執行。</li>
     </ul>
@@ -311,7 +313,7 @@
     ssh -t phobos@&lt;IP&gt; &#x27;sudo systemctl start phobos-etl@evening&#x27;
     
     # 手動跑一次（不需 sudo；同樣受 flock 保護）
-    ssh phobos@&lt;IP&gt; &#x27;cd ~/phobos/etl &amp;&amp; flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening&#x27;
+    ssh phobos@&lt;IP&gt; &#x27;cd ~/current/etl &amp;&amp; flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening&#x27;
     
     # 下次觸發時間、上次結果
     ssh phobos@&lt;IP&gt; &#x27;systemctl list-timers &quot;phobos-etl-*&quot;&#x27;
@@ -371,6 +373,37 @@
     pg_restore --no-owner --exit-on-error --dbname=&quot;$DRILL_URL&quot; &quot;$(ls -1t ~/backups/phobos-*.dump | head -1)&quot;
     # 逐表比對：select count(*), md5(string_agg(x::text, &#x27;|&#x27; order by x::text)) from &lt;表&gt; x;（兩庫各跑一次）
     psql &quot;$DATABASE_URL&quot; -c &#x27;DROP DATABASE phobos_restore_drill&#x27;</code></pre>
+  </section>
+  <section>
+    <h2 id="sec-6" data-num="5">更新部署（票 05）</h2>
+    <h3 id="sec-6-1">5.1 一個指令（從 Mac 執行）</h3>
+    <pre><code>ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/deploy.sh&#x27;              # 部署 origin/main（平常用這個）
+    ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/deploy.sh &lt;ref&gt;&#x27;        # 部署指定 branch／commit
+    ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/deploy.sh rollback&#x27;     # 切回上一版；再執行一次會切回來</code></pre>
+    <p>流程（<code>deploy/deploy.sh</code>）：<code>git fetch</code> → 把該 commit 匯出到新的 <code>~/releases/&lt;時間&gt;-&lt;sha&gt;/</code>（<code>.env</code> 以 symlink 指回 <code>~/phobos/.env</code>）→ <code>pnpm install --frozen-lockfile</code>、<code>uv sync --frozen</code>（依 lockfile，不升級）→ <code>pnpm db:migrate</code> → <code>pnpm build</code>（帶 <code>NEXT_PUBLIC_BUILD_SHA</code>）→ 原子切換 <code>~/current</code> → 免密碼重啟 <code>phobos-web.service</code> → 等網站回 200 且 <code>phobos-build</code> 等於新 sha → <code>~/phobos</code> fast-forward 到 origin/main → 清掉舊 release。</p>
+    <ul>
+    <li><strong>切換前任何一步失敗</strong>：停止、刪掉這份半成品 release，網站繼續由舊版服務，指令以非 0 結束。</li>
+    <li><strong>重啟後新版沒起來</strong>（60 秒內沒以新 sha 回應）：自動切回舊版並重啟，指令以非 0 結束。</li>
+    <li><strong>migration 在 build 之前跑</strong>：build 失敗時 DB 已是新 schema，所以 migration 要寫成舊版程式也能用（先加、下一版再刪）。<code>rollback</code> 不會倒回 migration。</li>
+    <li><strong>ETL</strong>：排程從 <code>~/current/etl</code> 執行，下一個批次自動用新版；執行中的批次繼續用它啟動時的 release（目前與上一版都不會被清掉）。</li>
+    <li>每份 release 實際多佔約 60 MB（<code>node_modules</code> 以 hardlink 共用 pnpm store）。</li>
+    <li>查線上版本：<code>curl -s https://&lt;IP&gt;/ | grep -o &#x27;&lt;meta name=&quot;phobos-build&quot;[^&gt;]*&gt;&#x27;</code></li>
+    </ul>
+    <h3 id="sec-6-2">5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）</h3>
+    <pre><code>ssh -t phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; git pull -q &amp;&amp; sudo bash deploy/install-redeploy.sh&#x27;</code></pre>
+    <p>寫入 sudoers 規則（以 <code>visudo -cf</code> 檢查）、建立 <code>~/current</code>（第一次指向 <code>~/phobos</code>）、把網站與 ETL 的 unit 改成從 <code>~/current</code> 執行並重啟網站。可重複執行。</p>
+    <h3 id="sec-6-3">5.3 驗證</h3>
+    <p>2026-12-10 實測：</p>
+    <table>
+    <thead><tr><th>項目</th><th>結果</th></tr></thead>
+    <tbody>
+    <tr><td data-label="項目">部署 main</td><td data-label="結果">一個指令完成；首頁（靜態）與球員頁（動態）的 <code>phobos-build</code> 都是 <code>00c0a62</code>＝origin/main</td></tr>
+    <tr><td data-label="項目">故意 build 失敗</td><td data-label="結果">只在 VM 建本地分支放入語法錯誤（未推 GitHub）：指令 rc=1 並回報「網站仍由舊版服務」；部署期間每 2 秒打網站共 15 次全為 200；<code>~/current</code> 未變；半成品 release 已刪除</td></tr>
+    <tr><td data-label="項目">sudo 範圍</td><td data-label="結果">免密碼只允許 <code>/usr/bin/systemctl restart phobos-web.service</code>；<code>stop</code>、重啟 caddy、省略 <code>.service</code>、啟動 ETL、<code>sudo true</code> 全被拒</td></tr>
+    <tr><td data-label="項目">ETL</td><td data-label="結果">unit 的 WorkingDirectory 為 <code>~/current/etl</code>，同指令跑 <code>manual</code> 為 success</td></tr>
+    <tr><td data-label="項目">rollback</td><td data-label="結果">切回上一版（<code>~/phobos</code>，無 <code>phobos-build</code>）再切回 <code>00c0a62</code>，皆正常</td></tr>
+    </tbody>
+    </table>
     <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>spec/</code>（照著能建）。_</p>
   </section>
 

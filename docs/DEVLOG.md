@@ -9,6 +9,7 @@
 
 ### 2026-12-10
 
+- [x] **`linode-deploy` 票 05 完成：一鍵更新部署**——從 Mac 執行 `ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`：匯出新 release → 依 lockfile 安裝 → migration → build → 原子切換 `~/current` → 免密碼重啟網站 → 以 `<meta name="phobos-build">` 確認新 sha 在服務（否則自動切回）；另有 `rollback`。**故意 build 失敗**實測：rc=1、部署期間 15 次探測全 200、線上未切換。sudoers **只**開放 `/usr/bin/systemctl restart phobos-web.service`，其他 sudo 實測皆要求密碼。網站新增 `phobos-build` meta（`getBuildSha`，vitest +2，全 183 綠）。網站與 ETL 的執行目錄改為 `~/current`。見 `spec/spec-05-deployment.md` §5。
 - [x] **`linode-deploy` 票 04 完成：備份與還原演練**——`pg_dump` 每天 01:30（systemd timer，以 `phobos` 執行），保留最新 14 份（以份數計，連續失敗也不會刪光）。Linode Backups 已有 1 份，每日時段改為台灣 02:00–04:00、週備份星期日，排在 dump 之後，讓機器快照包含當天 dump（等於異地備份）。**還原演練**：最新 dump 還原到空的演練庫，13 張表的筆數與內容雜湊、4 個序號全部一致，演練完刪庫。runbook 寫入三條復原路徑（Linode Backups／`pg_dump`／從零重建）；其中整機還原與 `--clean` 覆蓋既有庫**未演練**，已標註。root 步驟收在 `deploy/install-backup-timer.sh`。見 `spec/spec-05-deployment.md` §4。
 
 ### 2026-12-09
@@ -446,7 +447,7 @@
 ## ▶️ 進行中 / 下一步
 
 - [ ] **`linode-deploy`（6 票，`.scratch/linode-deploy/issues/`）——部署到 Linode**。依據 `plan/linode-cli-2026-12-09.md`。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
-  - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ **02** 網站以 `https://<IP>` 上線並顯示真實資料（2026-12-09 完成）→ **03** ETL 排程（2026-12-09 設定完成，等觀察）／✅ **04** 備份與還原演練（2026-12-10 完成）／**05** 一鍵更新部署（三者都只依賴 02，可以平行）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
+  - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ **02** 網站以 `https://<IP>` 上線並顯示真實資料（2026-12-09 完成）→ **03** ETL 排程（2026-12-09 設定完成，等觀察）／✅ **04** 備份與還原演練（2026-12-10 完成）／✅ **05** 一鍵更新部署（2026-12-10 完成）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
   - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
   - [ ] **追蹤：2026-12-16 前確認 IP 憑證至少自動續期過一次**（首張憑證效期 12-09～12-16）。從外部查：`echo | openssl s_client -connect <IP>:443 2>/dev/null | openssl x509 -noout -dates`，`notBefore` 晚於 12-09 即代表已續期。
   - [ ] **追蹤（票 03）：觀察 2026-12-10 的 09:00 morning 與 17:30 evening 都在 `sync_runs` 留下 `success`，網站 30 分鐘內反映新資料**。查法見 `spec/spec-05-deployment.md` §3.3。

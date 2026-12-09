@@ -163,6 +163,7 @@
     <h2 id="sec-1">✅ 已完成</h2>
     <h3 id="sec-1-1">2026-12-10</h3>
     <ul class="todo">
+    <li class="done"><strong><code>linode-deploy</code> 票 05 完成：一鍵更新部署</strong>——從 Mac 執行 <code>ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/deploy.sh&#x27;</code>：匯出新 release → 依 lockfile 安裝 → migration → build → 原子切換 <code>~/current</code> → 免密碼重啟網站 → 以 <code>&lt;meta name=&quot;phobos-build&quot;&gt;</code> 確認新 sha 在服務（否則自動切回）；另有 <code>rollback</code>。<strong>故意 build 失敗</strong>實測：rc=1、部署期間 15 次探測全 200、線上未切換。sudoers <strong>只</strong>開放 <code>/usr/bin/systemctl restart phobos-web.service</code>，其他 sudo 實測皆要求密碼。網站新增 <code>phobos-build</code> meta（<code>getBuildSha</code>，vitest +2，全 183 綠）。網站與 ETL 的執行目錄改為 <code>~/current</code>。見 <code>spec/spec-05-deployment.md</code> §5。</li>
     <li class="done"><strong><code>linode-deploy</code> 票 04 完成：備份與還原演練</strong>——<code>pg_dump</code> 每天 01:30（systemd timer，以 <code>phobos</code> 執行），保留最新 14 份（以份數計，連續失敗也不會刪光）。Linode Backups 已有 1 份，每日時段改為台灣 02:00–04:00、週備份星期日，排在 dump 之後，讓機器快照包含當天 dump（等於異地備份）。<strong>還原演練</strong>：最新 dump 還原到空的演練庫，13 張表的筆數與內容雜湊、4 個序號全部一致，演練完刪庫。runbook 寫入三條復原路徑（Linode Backups／<code>pg_dump</code>／從零重建）；其中整機還原與 <code>--clean</code> 覆蓋既有庫<strong>未演練</strong>，已標註。root 步驟收在 <code>deploy/install-backup-timer.sh</code>。見 <code>spec/spec-05-deployment.md</code> §4。</li>
     </ul>
     <h3 id="sec-1-2">2026-12-09</h3>
@@ -766,7 +767,7 @@
     <ul class="todo">
     <li class=""><strong><code>linode-deploy</code>（6 票，<code>.scratch/linode-deploy/issues/</code>）——部署到 Linode</strong>。依據 <code>plan/linode-cli-2026-12-09.md</code>。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：<code>linode-cli configure</code> 是互動式指令，在 Claude Code 用 <code>!</code> 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
     <ul class="todo">
-    <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料（2026-12-09 完成）→ <strong>03</strong> ETL 排程（2026-12-09 設定完成，等觀察）／✅ <strong>04</strong> 備份與還原演練（2026-12-10 完成）／<strong>05</strong> 一鍵更新部署（三者都只依賴 02，可以平行）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
+    <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料（2026-12-09 完成）→ <strong>03</strong> ETL 排程（2026-12-09 設定完成，等觀察）／✅ <strong>04</strong> 備份與還原演練（2026-12-10 完成）／✅ <strong>05</strong> 一鍵更新部署（2026-12-10 完成）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
     <li><strong>拆票決策（2026-12-09，batu）</strong>：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；<strong>SSH 對所有來源開放</strong>，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 <code>PerSourcePenalties</code>、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；<strong>sudo 要輸入密碼</strong>，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。</li>
     <li class=""><strong>追蹤：2026-12-16 前確認 IP 憑證至少自動續期過一次</strong>（首張憑證效期 12-09～12-16）。從外部查：<code>echo | openssl s_client -connect &lt;IP&gt;:443 2&gt;/dev/null | openssl x509 -noout -dates</code>，<code>notBefore</code> 晚於 12-09 即代表已續期。</li>
     <li class=""><strong>追蹤（票 03）：觀察 2026-12-10 的 09:00 morning 與 17:30 evening 都在 <code>sync_runs</code> 留下 <code>success</code>，網站 30 分鐘內反映新資料</strong>。查法見 <code>spec/spec-05-deployment.md</code> §3.3。</li>
