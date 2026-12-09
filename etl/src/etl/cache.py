@@ -3,6 +3,10 @@
 StatsAPI has no published rate limit but we stay gentle; a local cache also
 makes re-runs during development cheap. Entries expire after a TTL so a season
 re-pull still picks up upstream corrections within a day.
+
+Expiry is checked on read, so stale files would otherwise pile up forever (most
+keys carry a date and are never asked for again); `prune()` deletes them and
+runs at the end of every batch.
 """
 
 from __future__ import annotations
@@ -45,3 +49,22 @@ class FileCache:
         with tmp.open("w", encoding="utf-8") as fh:
             json.dump(value, fh)
         tmp.replace(path)
+
+    def prune(self) -> int:
+        """Delete entries older than the TTL, plus stale write leftovers.
+
+        Returns how many files were removed. A negative TTL means entries never
+        expire, so nothing is deleted. Files vanishing mid-scan are ignored.
+        """
+        if self._ttl < 0 or not self._root.is_dir():
+            return 0
+        cutoff = time.time() - self._ttl
+        removed = 0
+        for path in [*self._root.glob("*.json"), *self._root.glob("*.json.tmp")]:
+            try:
+                if path.stat().st_mtime < cutoff:
+                    path.unlink()
+                    removed += 1
+            except FileNotFoundError:
+                continue
+        return removed

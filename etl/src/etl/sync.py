@@ -21,12 +21,23 @@ from .statsapi import StatsApiClient
 from .syncrun import FAILED, PgSyncRunStore
 
 
-def _build_client(conn: psycopg.Connection) -> StatsApiClient:
+def _build_client(
+    conn: psycopg.Connection, cache: FileCache | None = None
+) -> StatsApiClient:
     """Wire a StatsAPI client that caches locally and records every raw payload."""
     return StatsApiClient(
-        cache=FileCache(CACHE_DIR),
+        cache=cache if cache is not None else FileCache(CACHE_DIR),
         recorder=lambda **kw: store_raw_payload(conn, **kw),
     )
+
+
+def _prune_cache(cache: FileCache) -> None:
+    """Drop expired cache files; housekeeping must never fail the batch."""
+    log = logging.getLogger(__name__)
+    try:
+        log.info("cache: pruned %d expired file(s)", cache.prune())
+    except OSError as exc:
+        log.warning("cache: prune failed: %s", exc)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,11 +55,13 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
 
+    cache = FileCache(CACHE_DIR)
     with connect() as conn:
         store = PgSyncRunStore(conn)
-        client = _build_client(conn)
+        client = _build_client(conn, cache)
         sources = build_sources(kind, conn, client)
         outcome = run_batch(kind, sources, store)
+    _prune_cache(cache)
 
     print(f"sync_run #{outcome.run_id} [{kind}] -> {outcome.status}")
     return 1 if outcome.status == FAILED else 0
