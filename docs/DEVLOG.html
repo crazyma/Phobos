@@ -163,6 +163,7 @@
     <h2 id="sec-1">✅ 已完成</h2>
     <h3 id="sec-1-1">2026-12-09</h3>
     <ul class="todo">
+    <li class="done"><strong>部署決策（batu）：區域 <code>jp-tyo-3</code>（Tokyo 3）、OS <code>linode/ubuntu26.04</code></strong>；網域由 batu 之後自行申請，屆時再把 DNS 指向 VM、修改 Caddy 站名。<code>plan/linode-cli-2026-12-09.md</code> §8 除了 token scope 以外都已拍板。</li>
     <li class="done"><strong>部署決策兩項（batu）</strong>：① <strong>DB 自架（C2）</strong>，與 Web、ETL 同一台 Linode VM，月費 US$14.5；不用 Managed DB（US$16／月）。② <strong>先不買網域</strong>——網站定位是作品集（放在履歷上），先用 <strong>IP ＋ HTTPS</strong>（Let&#x27;s Encrypt IP 憑證，2026-01-15 起正式提供）上線，正式寫進履歷前再買網域。實測確認 DB 唯一獨有的資料是 <strong>manual event #6153</strong>（statsapi 261 筆／manual 1 筆），其餘可由 migration ＋ seed ＋ ETL 重建。已更新 <code>plan/linode-cli-2026-12-09.md</code> §8 與 <code>adr/decisions.md</code> §2。</li>
     <li class="done"><strong>研究 <code>linode-cli</code>，為部署到 Linode 做準備</strong>——全文見 <code>plan/linode-cli-2026-12-09.md</code>。依據官方文件、以 <code>uvx</code> 實際執行 linode-cli v5.70.0 讀 <code>--help</code>，以及 Linode 公開 API 的實際回應整理。重點：
     <ul>
@@ -746,6 +747,9 @@
   <section>
     <h2 id="sec-2">▶️ 進行中 / 下一步</h2>
     <ul class="todo">
+    <li class=""><strong>部署到 Linode</strong>：① batu 安裝 linode-cli 並登入（<code>uv tool install linode-cli --with boto3</code>、<code>linode-cli configure</code>）；② 以 <code>/to-tickets</code> 開部署票（VM ＋ 防火牆 ＋ cloud-init、自架 Postgres、Web 部署（systemd ＋ Caddy，IP ＋ HTTPS）、ETL timer、備份）。依據：<code>plan/linode-cli-2026-12-09.md</code>。</li>
+    </ul>
+    <ul class="todo">
     <li class=""><strong><code>sign-minor-league-projection</code>（1 票，<code>.scratch/sign-minor-league-projection/issues/</code>）——<code>sign</code> 沒有區分小聯盟約，把球員投影上大聯盟名單</strong>。2026-08-13 由 <code>sync_run #430</code>／<code>#432</code> 的對帳浮現：費爾柴德投影為「水手・mlb(136)」，上游名單快照是「Tacoma・aaa(529)」；站上顯示與實際名單不符。
     <ul>
     <li><strong>兩個獨立成因，各自都足以造成這次的錯誤</strong>：<strong>A</strong> <code>_ROSTER_TYPES</code> 含 <code>sign</code> ⇒ 取 <code>to_team</code> 的隊/層級，而小聯盟約的 <code>to_team</code> 是<strong>母球團（mlb）</strong>——<strong>實測六筆 <code>sign</code> 事件 100% 都是 minor league contract、100% 都投影成 mlb，這條規則對我們的資料從來沒有正確過</strong>，只是多數情況被後續事件蓋掉；<strong>B</strong> 排序鍵 <code>(effective_date, announced_at, id)</code> 在同日退化成 <code>id</code>——<strong>實測 38 組同日多事件的 <code>announced_at</code> 100% 相同</strong>，等於每個多事件日的結果都由 ingest 順序決定。</li>
@@ -898,7 +902,7 @@
     <li class="done">~~<strong>（2026-07-27 ETL 整合浮現）<code>affiliation</code> enum 的 <code>free_agent</code> 不可達</strong>~~ → <strong>已定：補對照</strong>（2026-07-27，batu）。新增 <code>transaction_type</code> enum 值 <code>declare_fa</code>（migration <code>0001</code>），StatsAPI「Declared Free Agency」/typeCode <code>DFA</code> → <code>declare_fa</code> → 投影 <code>free_agent</code>（清隊、重設 active）。spec-01 §B.3/§C.3 已更新。</li>
     <li class="done">~~<strong>（2026-07-27 ETL 整合浮現）<code>season_pitching_stats.lob_pct</code> 的層級範圍</strong>~~ → <strong>已定：所有層級皆算</strong>（2026-07-27，batu）。移除 MLB-only（sabermetrics）閘門；LOB% 由計數欄自算、每層級皆有輸入，且投手表無 <code>hbp</code> 欄故 services 無法事後重算 → 必須 ETL 落庫。</li>
     <li class="done">~~<strong>（2026-07-27 evening 對帳浮現）下放小聯盟球員顯示錯隊</strong>~~ → <strong>已修正</strong>（2026-07-27，票 <code>.scratch/projection-assign-fix/issues/01</code> 完成，見 ✅ 已完成）。費爾柴德(656413) SEA/MLB→Tacoma(529/3A)、林昱珉(801179) AZ/MLB→Reno(2310/3A)。根因：小聯盟「assigned to [隊]」異動（typeCode ASG）被歸 <code>other</code>、投影不動隊。正解：新增 <code>assign</code> 型別（enum migration <code>0002</code>）+ B.3 規則（assign→rostered 於 to_team、無法解析則 no-op 不清隊；以 description 片語與 invited-non-roster/rehab/國家隊區分）。spec-01 B.3/C.3 已更新。</li>
-    <li class="done">~~<strong>（2026-12-09 部署評估）部署平台選哪個：Cloudflare／Google Cloud／Linode？</strong>~~ → <strong>已決策（2026-12-09，batu）：Linode（Akamai Cloud）、DB 自架（C2）、先不買網域（IP ＋ HTTPS）</strong>。區域（建議 <code>jp-tyo-3</code>）與 OS（建議 <code>ubuntu26.04</code>）尚未定。原評估如下：三方案比較見 <code>plan/deploy-platforms-comparison-2026-12-09.md</code>（傾向 Google Cloud；拍板前先補查該文 §8 列的 4 項數字）。Cloudflare 細節如下——評估見 <code>plan/deploy-cloudflare-2026-12-09.md</code>：可行、中等難度，但會推翻 <code>adr/decisions.md</code> 的部署選項（Vercel 或自架 <code>next start</code>）。建議先在分支上用 <code>@opennextjs/cloudflare</code> 做<strong>本機 POC</strong>，取得實際 bundle 大小與完整阻礙清單後再拍板。拍板時一併決定：Postgres 供應商、ISR 保留（R2＋Durable Objects）或改即時渲染、ETL 放哪（建議 Cloudflare 以外）。名詞 frontmatter 改為 build 時產生（plan §3.2）與平台無關，可先做。</li>
+    <li class="done">~~<strong>（2026-12-09 部署評估）部署平台選哪個：Cloudflare／Google Cloud／Linode？</strong>~~ → <strong>已決策（2026-12-09，batu）：Linode（Akamai Cloud）、DB 自架（C2）、先不買網域（IP ＋ HTTPS）</strong>。區域 <code>jp-tyo-3</code>、OS <code>ubuntu26.04</code>（同日定）。網域由 batu 之後自行申請。原評估如下：三方案比較見 <code>plan/deploy-platforms-comparison-2026-12-09.md</code>（傾向 Google Cloud；拍板前先補查該文 §8 列的 4 項數字）。Cloudflare 細節如下——評估見 <code>plan/deploy-cloudflare-2026-12-09.md</code>：可行、中等難度，但會推翻 <code>adr/decisions.md</code> 的部署選項（Vercel 或自架 <code>next start</code>）。建議先在分支上用 <code>@opennextjs/cloudflare</code> 做<strong>本機 POC</strong>，取得實際 bundle 大小與完整阻礙清單後再拍板。拍板時一併決定：Postgres 供應商、ISR 保留（R2＋Durable Objects）或改即時渲染、ETL 放哪（建議 Cloudflare 以外）。名詞 frontmatter 改為 build 時產生（plan §3.2）與平台無關，可先做。</li>
     </ul>
   </section>
   <section>

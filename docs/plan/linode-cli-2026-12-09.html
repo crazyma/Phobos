@@ -384,8 +384,8 @@
     <li>備份：Linode Backups（US$2.5／月），外加每日 <code>pg_dump</code>（systemd timer）。</li>
     <li>Postgres 16 綁定 <code>127.0.0.1</code>，不對外開放。</li>
     </ul></li>
-    <li><strong>區域</strong>：建議 <code>jp-tyo-3</code>（§5.1）。</li>
-    <li><strong>OS</strong>：建議 <code>ubuntu26.04</code>（§5.4）。</li>
+    <li>~~<strong>區域</strong>~~ → <strong>已定（2026-12-09，batu）：<code>jp-tyo-3</code>（Tokyo 3）</strong>（理由見 §5.1）。</li>
+    <li>~~<strong>OS</strong>~~ → <strong>已定（2026-12-09，batu）：<code>linode/ubuntu26.04</code></strong>（理由見 §5.4）。</li>
     <li>~~<strong>DNS 代管在哪</strong>~~ → <strong>已定（2026-12-09，batu）：先不買網域</strong>。網站定位是作品集（放在履歷上），先用 <strong>IP ＋ HTTPS</strong> 上線：Let&#x27;s Encrypt 從 2026-01-15 起正式提供 IP 憑證（效期 6 天，Caddy 會自動續期；需要新版 Caddy，<strong>未實測</strong>）。<strong>正式寫進履歷前再買網域</strong>；屆時只要新增 DNS 紀錄，再把 Caddy 的站名改成網域即可，不必重做。§6.6 暫時不需要。</li>
     <li><strong>Token 的 scope 與到期日</strong>。</li>
     </ol>
