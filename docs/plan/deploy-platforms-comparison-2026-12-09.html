@@ -156,8 +156,8 @@
 
   <header class="page-head">
     <h1>部署平台比較 — Cloudflare／Google Cloud／Linode（2026-12-09）</h1>
-    <p>比較把 Phobos 部署到三個平台的做法、程式改動、維運負擔與月費。三者都可行，差別在取捨：<strong>Cloudflare</strong> 固定成本最低，但 Web 要改 3 處程式；<strong>Google Cloud</strong> 程式幾乎不改、也最省維運，但 Cloud SQL 有固定月費；<strong>Linode</strong> 最貼近 ADR 既有的「自架 <code>next start</code>」，但機器要自己顧，而且沒有台灣機房。<br>⚠️ 多數結論<strong>依官方文件推論、尚未實測</strong>；費用數字的查證程度不一，§6 逐項標註「官方」「第三方」「未查證」。Cloudflare 的細節見 <code>plan/deploy-cloudflare-2026-12-09.md</code>，本文只摘要。<br>現行決策：<code>adr/decisions.md</code> §部署為「<strong>Vercel 或自架 <code>next start</code></strong>」。</p>
-    <div class="badges"><span class="badge"><strong>類型</strong> 研究/選型</span><span class="badge"><strong>對象</strong> Web（Next.js 16）、Postgres 16、Python ETL</span><span class="badge"><strong>狀態</strong> 比較完成、未實測、待決</span><span class="badge"><strong>與 ADR 關係</strong> 拍板後需更新 adr 的部署選項</span></div>
+    <p>比較把 Phobos 部署到三個平台的做法、程式改動、維運負擔與月費。三者都可行，差別在取捨：<strong>Cloudflare</strong> 固定成本最低，但 Web 要改 3 處程式；<strong>Google Cloud</strong> 程式幾乎不改、也最省維運，但 Cloud SQL 有固定月費；<strong>Linode</strong> 最貼近 ADR 既有的「自架 <code>next start</code>」，但機器要自己顧，而且沒有台灣機房。<br>⚠️ 多數結論<strong>依官方文件推論、尚未實測</strong>；費用數字的查證程度不一，§6 逐項標註「官方」「第三方」「未查證」。Cloudflare 的細節見 <code>plan/deploy-cloudflare-2026-12-09.md</code>，本文只摘要。<br><strong>後續（2026-12-09）：batu 決定採用 C. Linode</strong>，<code>adr/decisions.md</code> 已更新。後來以 Linode 公開 API 驗證：<strong>確認沒有台灣區域</strong>；Managed PostgreSQL 1 GB 單節點 <strong>US$16</strong> 為官方價格（原本是第三方數字）。CLI 操作與實際數字見 <code>plan/linode-cli-2026-12-09.md</code>。以下內容保留比較當時的原文。</p>
+    <div class="badges"><span class="badge"><strong>類型</strong> 研究/選型</span><span class="badge"><strong>對象</strong> Web（Next.js 16）、Postgres 16、Python ETL</span><span class="badge"><strong>狀態</strong> 已決策：Linode（2026-12-09）</span><span class="badge"><strong>與 ADR 關係</strong> 已更新 adr 部署選項</span></div>
   </header>
 
   <section>

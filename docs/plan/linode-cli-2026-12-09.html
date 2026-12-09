@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>linode-cli 研究 — 為部署到 Linode 做準備（2026-12-09）</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1f2320; --muted: #6b7268; --accent: #8a3324;
+    --line: #e3ddd3; --card: #ffffff; --code-bg: #f0ede6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --fg: #e7e4dd; --muted: #9a9d97; --accent: #d8836a;
+      --line: #2c2f33; --card: #1b1e22; --code-bg: #20232a;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #fbfaf8; --fg: #1f2320; --muted: #6b7268; --accent: #8a3324;
+    --line: #e3ddd3; --card: #ffffff; --code-bg: #f0ede6;
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --fg: #e7e4dd; --muted: #9a9d97; --accent: #d8836a;
+    --line: #2c2f33; --card: #1b1e22; --code-bg: #20232a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    line-height: 1.75; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+  header.page-head { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+  header.page-head h1 { font-size: 1.7rem; margin: 0 0 .5rem; letter-spacing: -0.01em; }
+  header.page-head p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+  .badge {
+    font-size: .78rem; padding: .2rem .6rem; border: 1px solid var(--line);
+    border-radius: 999px; color: var(--muted); background: var(--card);
+  }
+  .badge strong { color: var(--accent); }
+  blockquote {
+    margin: 0 0 1.5rem; padding: .75rem 1rem; background: var(--code-bg);
+    border-left: 3px solid var(--accent); border-radius: 4px; color: var(--muted); font-size: .92rem;
+  }
+  blockquote p { margin: 0 0 .5rem; }
+  blockquote p:last-child { margin: 0; }
+  h2 { font-size: 1.25rem; margin: 2.75rem 0 1rem; padding-top: .25rem; color: var(--fg); }
+  h2::before { content: attr(data-num); color: var(--accent); margin-right: .5rem; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 1.02rem; margin: 1.75rem 0 .75rem; color: var(--fg); }
+  p { margin: 0 0 1rem; }
+  ul, ol { padding-left: 1.4rem; margin: 0 0 1rem; }
+  li { margin-bottom: .35rem; }
+  strong { color: var(--fg); }
+  a { color: var(--accent); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .86em;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.25rem;
+  }
+  pre code { background: none; padding: 0; font-size: .82rem; line-height: 1.6; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 0 0 1.5rem; font-size: .9rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  }
+  th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th {
+    background: var(--code-bg); font-weight: 600; color: var(--muted);
+    font-size: .8rem; text-transform: uppercase; letter-spacing: .03em;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+  .arch-diagram {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem;
+    white-space: pre; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 1.1rem 1.2rem; overflow-x: auto; color: var(--muted); margin: 0 0 1.25rem;
+  }
+  .todo { list-style: none; padding-left: 0; }
+  .todo li { position: relative; padding-left: 1.6rem; }
+  .todo li::before {
+    content: ""; position: absolute; left: 0; top: .3rem; width: 1rem; height: 1rem;
+    border: 1.5px solid var(--muted); border-radius: 4px;
+  }
+  .todo li.done::before {
+    content: "\2713"; border-color: var(--accent); color: var(--accent);
+    font-size: .8rem; line-height: 1rem; text-align: center; font-weight: 700;
+  }
+  section { margin-bottom: .5rem; }
+  footer.page-foot {
+    margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: .82rem;
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 2rem 1.1rem 4rem; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+    tbody tr { margin-bottom: .75rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    td { border-bottom: 1px solid var(--line); display: flex; gap: .5rem; }
+    td::before { content: attr(data-label); font-weight: 600; color: var(--muted); min-width: 6.5rem; flex-shrink: 0; }
+  }
+
+  /* ── 側邊欄目錄 ──────────────────────────────────────────────────── */
+  html { scroll-behavior: smooth; }
+  h2, h3 { scroll-margin-top: 1.5rem; }
+  .layout { display: flex; align-items: flex-start; max-width: 1180px; margin: 0 auto; }
+  .layout > .wrap { flex: 1 1 auto; min-width: 0; margin: 0 auto; }
+  .toc {
+    position: sticky; top: 0; align-self: flex-start;
+    flex: 0 0 250px; width: 250px; max-height: 100vh; overflow-y: auto;
+    padding: 2.75rem 1rem 2rem 1.5rem; border-right: 1px solid var(--line);
+  }
+  .toc summary {
+    list-style: none; cursor: pointer; user-select: none;
+    font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin-bottom: .75rem; pointer-events: none;
+  }
+  .toc summary::-webkit-details-marker { display: none; }
+  .toc summary::after {
+    content: "\25be"; float: right; transition: transform .15s ease; pointer-events: none;
+  }
+  .toc-box:not([open]) summary::after { transform: rotate(-90deg); }
+  .toc nav ul { list-style: none; padding-left: 0; margin: 0; }
+  .toc nav li { margin: 0; }
+  .toc nav a {
+    display: block; text-decoration: none; color: var(--muted);
+    font-size: .86rem; line-height: 1.4; padding: .32rem .55rem;
+    border-left: 2px solid transparent; border-radius: 0 6px 6px 0;
+    transition: color .12s, background .12s;
+  }
+  .toc nav a:hover { color: var(--fg); background: var(--code-bg); }
+  .toc nav a.active {
+    color: var(--accent); background: var(--code-bg); border-left-color: var(--accent); font-weight: 600;
+  }
+  .toc .toc-num { color: var(--accent); margin-right: .45rem; font-variant-numeric: tabular-nums; }
+  .toc ul.sub { padding-left: .7rem; margin: .1rem 0 .35rem; }
+  .toc ul.sub a { font-size: .8rem; padding: .24rem .55rem; color: var(--muted); }
+  @media (max-width: 960px) {
+    .layout { display: block; }
+    .toc {
+      position: static; width: auto; flex: none; max-height: none; overflow: visible;
+      border-right: none; border-bottom: 1px solid var(--line);
+      padding: 1.1rem 1.25rem; margin: 0;
+    }
+    .toc summary { pointer-events: auto; margin-bottom: 0; }
+    .toc-box[open] summary { margin-bottom: .6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">1</span>重點摘要</a></li><li><a href="#sec-2"><span class="toc-num">2</span>安裝</a></li><li><a href="#sec-3"><span class="toc-num">3</span>設定與認證</a><ul class="sub"><li><a href="#sec-3-1">3.1 登入</a></li><li><a href="#sec-3-2">3.2 環境變數（<code>linode-cli env-vars</code> 實際輸出）</a></li><li><a href="#sec-3-3">3.3 Token 權限</a></li><li><a href="#sec-3-4">3.4 多帳號與預設值</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">4</span>通用旗標與語法（<code>linode-cli --help</code> 實際輸出）</a></li><li><a href="#sec-5"><span class="toc-num">5</span>部署選項的實際資料（2026-12-09 公開 API）</a><ul class="sub"><li><a href="#sec-5-1">5.1 亞太區域</a></li><li><a href="#sec-5-2">5.2 VM 方案（Shared CPU；東京沒有區域加價，價格同基準價）</a></li><li><a href="#sec-5-3">5.3 Managed PostgreSQL</a></li><li><a href="#sec-5-4">5.4 OS Image</a></li></ul></li><li><a href="#sec-6"><span class="toc-num">6</span>部署 Phobos 的指令草稿（未執行）</a><ul class="sub"><li><a href="#sec-6-1">6.1 上傳 SSH 公鑰</a></li><li><a href="#sec-6-2">6.2 建立 Cloud Firewall</a></li><li><a href="#sec-6-3">6.3 建立 VM</a></li><li><a href="#sec-6-4">6.4 C1：Managed PostgreSQL</a></li><li><a href="#sec-6-5">6.5 C2：自架 DB 的備份</a></li><li><a href="#sec-6-6">6.6 DNS（DNS 代管在 Linode 時）</a></li><li><a href="#sec-6-7">6.7 日常維運</a></li></ul></li><li><a href="#sec-7"><span class="toc-num">7</span>注意事項</a></li><li><a href="#sec-8"><span class="toc-num">8</span>待決（部署前要拍板）</a></li><li><a href="#sec-9"><span class="toc-num">9</span>資料來源</a></li></ul></nav></details></aside>
+  <div class="wrap">
+
+  <header class="page-head">
+    <h1>linode-cli 研究 — 為部署到 Linode 做準備（2026-12-09）</h1>
+    <p>2026-12-09 決定部署到 Linode（見 <code>adr/decisions.md</code> §2、<code>plan/deploy-platforms-comparison-2026-12-09.md</code>）。本文整理 <code>linode-cli</code> 的安裝、設定與部署 Phobos 會用到的指令，作為後續部署的操作底稿。<br><strong>查證方式</strong>：① 官方文件（techdocs、GitHub wiki）；② 用 <code>uvx</code> 暫時執行 <strong>linode-cli v5.70.0（spec 4.229.1）</strong>，逐一讀 <code>--help</code>；③ 直接呼叫 Linode <strong>公開 API</strong>（不需 token）取得區域、方案、價格與 image。②③ 都是 2026-12-09 的實際輸出。官方文件與 <code>--help</code> 不一致時，以 <code>--help</code> 為準。<strong>§6 的指令草稿還沒有實際執行過</strong>，而且目前還沒有帳號 token。</p>
+    <div class="badges"><span class="badge"><strong>類型</strong> 研究/工具</span><span class="badge"><strong>對象</strong> linode-cli v5.70.0、Linode（Akamai Cloud）</span><span class="badge"><strong>狀態</strong> 研究完成、尚未建立任何雲端資源</span><span class="badge"><strong>上游決策</strong> adr 部署改為 Linode（2026-12-09）</span></div>
+  </header>
+
+  <section>
+    <h2 id="sec-1" data-num="1">重點摘要</h2>
+    <ul>
+    <li><strong>安裝</strong>：官方推薦 <code>pipx</code>；本機沒有 pipx，但有 uv，建議改用 <code>uv tool install</code>（§2）。要用 Object Storage 的 <code>obj</code> plugin 必須另外裝 <code>boto3</code>。</li>
+    <li><strong>設定</strong>：<code>linode-cli configure</code> 預設走瀏覽器登入；設了 <code>LINODE_CLI_TOKEN</code> 環境變數就會跳過設定步驟，適合腳本使用。</li>
+    <li><strong>區域</strong>：<strong>API 確認沒有台灣區域</strong>。建議用 <strong>Tokyo 3（<code>jp-tyo-3</code>）</strong>：Managed Databases、Object Storage、VPC、Cloud Firewall、Backups、Metadata（cloud-init）都支援。Tokyo 2（<code>ap-northeast</code>）沒有 Object Storage 和 VPC。</li>
+    <li><strong>月費（API 官方價格）</strong>：2 GB VM US$12 ＋ 備份 US$2.5；Managed PostgreSQL 1 GB 單節點 <strong>US$16</strong>。託管 DB（C1）合計 <strong>US$30.5</strong>，自架 DB（C2）合計 <strong>US$14.5</strong>。</li>
+    <li><strong>部署會用到的指令群組</strong>：<code>sshkeys</code>、<code>firewalls</code>、<code>linodes</code>、<code>databases</code>（<code>postgresql-*</code>）、<code>domains</code>、<code>obj</code> plugin、<code>ssh</code> plugin。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-2" data-num="2">安裝</h2>
+    <table>
+    <thead><tr><th>方式</th><th>指令</th><th>備註</th></tr></thead>
+    <tbody>
+    <tr><td data-label="方式">官方推薦</td><td data-label="指令"><code>pipx install linode-cli</code></td><td data-label="備註">可避開 PEP 668。本機<strong>沒有 pipx</strong></td></tr>
+    <tr><td data-label="方式"><strong>建議（本機）</strong></td><td data-label="指令"><code>uv tool install linode-cli --with boto3</code></td><td data-label="備註">本機有 uv 0.11.29；<code>--with boto3</code> 讓 <code>obj</code> plugin 可用</td></tr>
+    <tr><td data-label="方式">升級</td><td data-label="指令"><code>uv tool upgrade linode-cli</code>（pipx 為 <code>pipx upgrade linode-cli</code>）</td><td data-label="備註"></td></tr>
+    <tr><td data-label="方式">免安裝試用</td><td data-label="指令"><code>uvx --from linode-cli linode-cli --help</code></td><td data-label="備註">本文的 <code>--help</code> 就是這樣取得的</td></tr>
+    <tr><td data-label="方式">Shell completion</td><td data-label="指令"><code>linode-cli completion bash</code></td><td data-label="備註">zsh 需搭配 <code>bashcompinit</code>（官方 wiki）</td></tr>
+    </tbody>
+    </table>
+    <ul>
+    <li>指令別名：<code>linode-cli</code> 也可以寫成 <code>linode</code> 或 <code>lin</code>。</li>
+    <li>系統 Python 是 3.9.6；uv 會自己管理 Python 版本，不受系統 Python 影響。</li>
+    <li><strong>沒裝 boto3 時</strong>，<code>obj</code> 會直接報錯：<code>This plugin requires the &#x27;boto3&#x27; module</code>（實測）。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-3" data-num="3">設定與認證</h2>
+    <h3 id="sec-3-1">3.1 登入</h3>
+    <pre><code>linode-cli configure          # 預設：開瀏覽器登入
+    linode-cli configure --token  # 改用手動產生的 Personal Access Token</code></pre>
+    <p>設定過程會詢問預設的 region、Linode type、image，都是選填，之後可在指令中覆寫。設定檔預設在 <code>~/.config/linode-cli</code>（本機目前不存在，代表從未設定過）。</p>
+    <blockquote><p><code>configure</code> 是互動式指令，要由你親自執行，在對話中可以輸入 <code>! linode-cli configure</code>。</p></blockquote>
+    <h3 id="sec-3-2">3.2 環境變數（<code>linode-cli env-vars</code> 實際輸出）</h3>
+    <table>
+    <thead><tr><th>變數</th><th>用途</th></tr></thead>
+    <tbody>
+    <tr><td data-label="變數"><code>LINODE_CLI_TOKEN</code></td><td data-label="用途">Personal Access Token；<strong>有設定就跳過設定步驟</strong></td></tr>
+    <tr><td data-label="變數"><code>LINODE_CLI_CONFIG</code></td><td data-label="用途">覆寫設定檔路徑</td></tr>
+    <tr><td data-label="變數"><code>LINODE_CLI_CA</code></td><td data-label="用途">自訂 CA 檔</td></tr>
+    <tr><td data-label="變數"><code>LINODE_CLI_API_HOST</code>／<code>_API_VERSION</code>／<code>_API_SCHEME</code></td><td data-label="用途">覆寫 API 目標，例如改用 <code>v4beta</code></td></tr>
+    <tr><td data-label="變數"><code>LINODE_CLI_OBJ_ACCESS_KEY</code>／<code>LINODE_CLI_OBJ_SECRET_KEY</code></td><td data-label="用途">給 <code>obj</code> plugin 用（官方 wiki；<code>env-vars</code> 指令沒有列出）</td></tr>
+    </tbody>
+    </table>
+    <h3 id="sec-3-3">3.3 Token 權限</h3>
+    <p>官方 CLI 文件<strong>沒有說明需要哪些 scope</strong>。部署 Phobos 預期需要 Linodes、Databases、Firewalls、Domains、Object Storage 的讀寫權限，具體 scope 名稱在 Cloud Manager 建立 token 時確認（<strong>未查證</strong>）。建議：</p>
+    <ul>
+    <li>只開需要的 scope，並設定到期日；</li>
+    <li>token <strong>不要寫進 repo</strong>，也不要放進 <code>.env</code>（<code>.env</code> 是給 app 用的）。</li>
+    </ul>
+    <h3 id="sec-3-4">3.4 多帳號與預設值</h3>
+    <ul>
+    <li><code>linode-cli show-users</code>：列出已設定的帳號；<code>linode-cli set-user &lt;名稱&gt;</code>：切換預設帳號；<code>linode-cli remove-user &lt;名稱&gt;</code>：移除帳號。</li>
+    <li>任何指令都可加 <code>--as-user &lt;名稱&gt;</code>，以其他帳號執行該指令。</li>
+    <li><strong><code>configure</code> 設定的預設值（region、type、image）會自動套用到所有指令</strong>。寫腳本時加 <code>--no-defaults</code>，參數寫明比較安全。</li>
+    </ul>
+  </section>
+  <section>
+    <h2 id="sec-4" data-num="4">通用旗標與語法（<code>linode-cli --help</code> 實際輸出）</h2>
+    <table>
+    <thead><tr><th>類別</th><th>旗標</th></tr></thead>
+    <tbody>
+    <tr><td data-label="類別">輸出</td><td data-label="旗標"><code>--json</code>、<code>--pretty</code>、<code>--text</code>、<code>--delimiter</code>、<code>--markdown</code>、<code>--ascii-table</code>、<code>--no-headers</code>、<code>--no-truncation</code></td></tr>
+    <tr><td data-label="類別">欄位</td><td data-label="旗標"><code>--format &#x27;id,label,ipv4&#x27;</code>、<code>--all-columns</code>（<code>--all</code> 已<strong>棄用</strong>）</td></tr>
+    <tr><td data-label="類別">分頁</td><td data-label="旗標"><code>--page</code>、<code>--page-size</code>（25–500）、<code>--all-rows</code></td></tr>
+    <tr><td data-label="類別">腳本</td><td data-label="旗標"><code>--suppress-warnings</code>、<code>--no-defaults</code>、<code>--no-retry</code>、<code>--raw-body &#x27;&lt;JSON&gt;&#x27;</code>（只限 POST／PUT，不能和其他參數混用）</td></tr>
+    <tr><td data-label="類別">除錯</td><td data-label="旗標"><code>--debug</code>（印出 HTTP 細節）</td></tr>
+    </tbody>
+    </table>
+    <p><strong>參數語法</strong>（官方 wiki ＋ <code>--help</code>）：</p>
+    <ul>
+    <li><strong>巢狀欄位</strong>用 <code>.</code> 串接：<code>--rules.inbound_policy DROP</code>、<code>--metadata.user_data &lt;base64&gt;</code>。</li>
+    <li><strong>清單欄位</strong>重複同一個旗標：<code>--tags web --tags phobos</code>。</li>
+    <li><strong>標 <code>(JSON)</code> 的欄位</strong>直接傳 JSON 字串，例如 <code>--rules.inbound &#x27;[...]&#x27;</code>。</li>
+    <li><strong>明確送出 null 或空陣列</strong>：<code>--rdns null</code>、<code>--ips []</code>。</li>
+    </ul>
+    <blockquote><p>⚠️ <strong>zsh 陷阱（實測踩到）</strong>：zsh 不會像 bash 一樣把未加引號的變數拆成多個參數。<code>a=&quot;linodes create&quot;; linode-cli $a</code> 會得到 <code>Unrecognized command linodes create</code>。寫腳本時用陣列，或寫成 <code>${=a}</code>。</p></blockquote>
+  </section>
+  <section>
+    <h2 id="sec-5" data-num="5">部署選項的實際資料（2026-12-09 公開 API）</h2>
+    <h3 id="sec-5-1">5.1 亞太區域</h3>
+    <table>
+    <thead><tr><th>ID</th><th>位置</th><th>Managed DB</th><th>Object Storage</th><th>VPC</th><th>Metadata（cloud-init）</th></tr></thead>
+    <tbody>
+    <tr><td data-label="ID"><strong><code>jp-tyo-3</code></strong></td><td data-label="位置"><strong>Tokyo 3</strong></td><td data-label="Managed DB">✅</td><td data-label="Object Storage">✅</td><td data-label="VPC">✅</td><td data-label="Metadata（cloud-init）">✅</td></tr>
+    <tr><td data-label="ID"><code>ap-northeast</code></td><td data-label="位置">Tokyo 2</td><td data-label="Managed DB">✅</td><td data-label="Object Storage">❌</td><td data-label="VPC">❌</td><td data-label="Metadata（cloud-init）">✅</td></tr>
+    <tr><td data-label="ID"><code>jp-osa</code></td><td data-label="位置">Osaka</td><td data-label="Managed DB">✅</td><td data-label="Object Storage">✅</td><td data-label="VPC">✅</td><td data-label="Metadata（cloud-init）">✅</td></tr>
+    <tr><td data-label="ID"><code>sg-sin-2</code></td><td data-label="位置">Singapore 2</td><td data-label="Managed DB">✅</td><td data-label="Object Storage">✅</td><td data-label="VPC">✅</td><td data-label="Metadata（cloud-init）">✅</td></tr>
+    <tr><td data-label="ID"><code>ap-south</code></td><td data-label="位置">Singapore</td><td data-label="Managed DB">❌</td><td data-label="Object Storage">❌</td><td data-label="VPC">—</td><td data-label="Metadata（cloud-init）">—</td></tr>
+    </tbody>
+    </table>
+    <p>API 回傳的區域清單中<strong>沒有任何台灣區域</strong>（<code>country = tw</code> 為 0 筆）。</p>
+    <h3 id="sec-5-2">5.2 VM 方案（Shared CPU；東京沒有區域加價，價格同基準價）</h3>
+    <table>
+    <thead><tr><th>type</th><th>RAM</th><th>vCPU</th><th>磁碟</th><th>流量</th><th>月費</th><th>備份加購</th></tr></thead>
+    <tbody>
+    <tr><td data-label="type"><code>g6-nanode-1</code></td><td data-label="RAM">1 GB</td><td data-label="vCPU">1</td><td data-label="磁碟">25 GB</td><td data-label="流量">1 TB</td><td data-label="月費">US$5</td><td data-label="備份加購">US$2</td></tr>
+    <tr><td data-label="type"><strong><code>g6-standard-1</code></strong></td><td data-label="RAM"><strong>2 GB</strong></td><td data-label="vCPU">1</td><td data-label="磁碟">50 GB</td><td data-label="流量">2 TB</td><td data-label="月費"><strong>US$12</strong></td><td data-label="備份加購"><strong>US$2.5</strong></td></tr>
+    <tr><td data-label="type"><code>g6-standard-2</code></td><td data-label="RAM">4 GB</td><td data-label="vCPU">2</td><td data-label="磁碟">80 GB</td><td data-label="流量">4 TB</td><td data-label="月費">US$24</td><td data-label="備份加購">US$5</td></tr>
+    </tbody>
+    </table>
+    <p>有區域加價的是雅加達（×1.2）與聖保羅（×1.4），東京沒有。</p>
+    <h3 id="sec-5-3">5.3 Managed PostgreSQL</h3>
+    <table>
+    <thead><tr><th>type</th><th>RAM</th><th>磁碟</th><th>1 節點</th><th>3 節點</th></tr></thead>
+    <tbody>
+    <tr><td data-label="type"><strong><code>g6-nanode-1</code></strong></td><td data-label="RAM">1 GB</td><td data-label="磁碟">9 GB</td><td data-label="1 節點"><strong>US$16</strong></td><td data-label="3 節點">US$37</td></tr>
+    <tr><td data-label="type"><code>g6-standard-1</code></td><td data-label="RAM">2 GB</td><td data-label="磁碟">30 GB</td><td data-label="1 節點">US$32</td><td data-label="3 節點">US$74</td></tr>
+    </tbody>
+    </table>
+    <ul>
+    <li>可選引擎：<code>postgresql/15</code>～<code>postgresql/19</code>。<strong>本機開發用 Postgres 16</strong>（<code>docker-compose.yml</code>），建議選 <code>postgresql/16</code>，讓開發與正式環境版本一致。</li>
+    <li><code>--ssl_connection</code> 目前「必須為 true」（<code>--help</code>），因此連線字串要帶 SSL 參數，並使用 <code>postgresql-ssl-cert</code> 取得的 CA。</li>
+    </ul>
+    <h3 id="sec-5-4">5.4 OS Image</h3>
+    <table>
+    <thead><tr><th>image</th><th>EOL</th></tr></thead>
+    <tbody>
+    <tr><td data-label="image"><code>linode/ubuntu24.04</code></td><td data-label="EOL">2029-05-31</td></tr>
+    <tr><td data-label="image"><code>linode/ubuntu26.04</code></td><td data-label="EOL">2031-05-29</td></tr>
+    <tr><td data-label="image"><code>linode/debian13</code></td><td data-label="EOL">2030-06-30</td></tr>
+    </tbody>
+    </table>
+    <p>以上三個都支援 <code>cloud-init</code>。<strong>建議 <code>linode/ubuntu26.04</code></strong>：它是 LTS，支援到 2031，而且已經發布 8 個月。若想要最保守的選擇，就用 <code>ubuntu24.04</code>。</p>
+  </section>
+  <section>
+    <h2 id="sec-6" data-num="6">部署 Phobos 的指令草稿（未執行）</h2>
+    <p>以下用 <code>jp-tyo-3</code>、<code>g6-standard-1</code>、<code>ubuntu26.04</code> 為例。<code>&lt;...&gt;</code> 是要代入的值。</p>
+    <h3 id="sec-6-1">6.1 上傳 SSH 公鑰</h3>
+    <pre><code>linode-cli sshkeys create --label batu-mac --ssh_key &quot;$(cat ~/.ssh/id_ed25519.pub)&quot;</code></pre>
+    <p>本機已有 <code>~/.ssh/id_ed25519.pub</code>。</p>
+    <h3 id="sec-6-2">6.2 建立 Cloud Firewall</h3>
+    <p><code>firewalls create</code> 的參數：<code>--label</code>（必填）、<code>--rules.inbound</code>／<code>--rules.outbound</code>（JSON）、<code>--rules.inbound_policy</code>／<code>--rules.outbound_policy</code>、<code>--devices.linodes</code>。</p>
+    <pre><code>linode-cli firewalls create --label phobos-fw \
+      --rules.inbound_policy DROP --rules.outbound_policy ACCEPT \
+      --rules.inbound &#x27;[
+        {&quot;label&quot;:&quot;ssh&quot;,&quot;action&quot;:&quot;ACCEPT&quot;,&quot;protocol&quot;:&quot;TCP&quot;,&quot;ports&quot;:&quot;22&quot;,&quot;addresses&quot;:{&quot;ipv4&quot;:[&quot;&lt;你的 IP&gt;/32&quot;]}},
+        {&quot;label&quot;:&quot;web&quot;,&quot;action&quot;:&quot;ACCEPT&quot;,&quot;protocol&quot;:&quot;TCP&quot;,&quot;ports&quot;:&quot;80,443&quot;,&quot;addresses&quot;:{&quot;ipv4&quot;:[&quot;0.0.0.0/0&quot;],&quot;ipv6&quot;:[&quot;::/0&quot;]}}
+      ]&#x27;</code></pre>
+    <blockquote><p>⚠️ 規則 JSON 的欄位結構（<code>action</code>、<code>protocol</code>、<code>ports</code>、<code>addresses</code>）參考 API 格式寫成，<strong>未實測</strong>。第一次執行時以 API 的回應為準。也可以用 <code>firewall-editor</code> plugin 互動編輯。</p></blockquote>
+    <p>之後要改規則：<code>linode-cli firewalls rules-update &lt;FIREWALL_ID&gt; --inbound &#x27;[...]&#x27;</code>。要把防火牆掛到既有的 Linode：<code>linode-cli firewalls device-create &lt;FIREWALL_ID&gt; --id &lt;LINODE_ID&gt; --type linode</code>。</p>
+    <h3 id="sec-6-3">6.3 建立 VM</h3>
+    <pre><code>linode-cli linodes create --no-defaults \
+      --label phobos-web --region jp-tyo-3 --type g6-standard-1 \
+      --image linode/ubuntu26.04 \
+      --root_pass \
+      --authorized_keys &quot;$(cat ~/.ssh/id_ed25519.pub)&quot; \
+      --firewall_id &lt;FIREWALL_ID&gt; \
+      --backups_enabled true \
+      --metadata.user_data &quot;$(base64 -i cloud-init.yaml)&quot;</code></pre>
+    <ul>
+    <li><strong><code>--root_pass</code> 不帶值</strong>：會提示你輸入，避免密碼留在 shell history。</li>
+    <li><code>--authorized_keys</code>：建立時就把公鑰寫進 root 的 <code>~/.ssh/authorized_keys</code>（<code>--help</code> 明載）。官方文件只在 <code>rebuild</code> 的範例出現，所以之前看起來像只有 <code>rebuild</code> 能用。</li>
+    <li><code>--metadata.user_data</code>：base64 編碼的 cloud-config，可在開機時建使用者、裝套件（Caddy、Node、uv）、關閉 root SSH 登入。cloud-init 的內容另外撰寫。</li>
+    <li><code>--swap_size</code>（MB）可設 swap，降低在 2 GB 機器上 <code>next build</code> 記憶體不足的風險。</li>
+    <li>其他可用參數：<code>--private_ip</code>、<code>--disk_encryption</code>、<code>--tags</code>、<code>--placement_group.id</code>、VPC 介面 <code>--interfaces.*</code>。</li>
+    </ul>
+    <p>取得 IP：<code>linode-cli linodes view &lt;LINODE_ID&gt; --format &#x27;id,label,ipv4,status&#x27;</code>。</p>
+    <h3 id="sec-6-4">6.4 C1：Managed PostgreSQL</h3>
+    <pre><code>linode-cli databases postgresql-create \
+      --label phobos-db --region jp-tyo-3 --type g6-nanode-1 \
+      --engine postgresql/16 --cluster_size 1 \
+      --ssl_connection true \
+      --allow_list &lt;VM 的 IPv4&gt;/32
+    
+    linode-cli databases postgresql-view &lt;DB_ID&gt;          # 狀態、host、port
+    linode-cli databases postgresql-creds-view &lt;DB_ID&gt;    # 帳號密碼
+    linode-cli databases postgresql-ssl-cert &lt;DB_ID&gt;      # CA 憑證
+    linode-cli databases postgresql-update &lt;DB_ID&gt; --allow_list &lt;IP&gt;/32   # 調整允許清單</code></pre>
+    <ul>
+    <li><code>--allow_list</code> 用來控制哪些 IP 能連線；只開 VM 的 IP。本機要跑 <code>pnpm db:migrate</code> 時，暫時加入本機 IP，或改從 VM 上執行。</li>
+    <li>維護時段：<code>--updates.day_of_week</code>、<code>--updates.hour_of_day</code>（<strong>UTC</strong>）、<code>--updates.duration</code>、<code>--updates.frequency</code>。</li>
+    <li>可走 VPC 私網：<code>--private_network.vpc_id</code>、<code>--private_network.public_access</code>。只有 <code>jp-tyo-3</code> 支援，<code>ap-northeast</code> 不行。</li>
+    <li>有內建連線池：<code>postgresql-conn-pool-*</code>。</li>
+    <li><code>postgresql-suspend</code>／<code>postgresql-resume</code> 可以暫停／恢復 DB。暫停期間是否仍計費<strong>未查證</strong>。</li>
+    </ul>
+    <h3 id="sec-6-5">6.5 C2：自架 DB 的備份</h3>
+    <p>自架 Postgres 時，要自己排 <code>pg_dump</code> 並上傳到 Object Storage：</p>
+    <pre><code>linode-cli obj mb phobos-backup                   # 建 bucket
+    linode-cli obj put dump.sql.gz phobos-backup      # 上傳
+    linode-cli obj ls phobos-backup</code></pre>
+    <p><code>obj</code> 的其他子指令：<code>get</code>、<code>del</code>、<code>rm</code>、<code>du</code>、<code>la</code>、<code>rb</code>、<code>setacl</code>、<code>signurl</code>。指定叢集用 <code>--cluster</code>。Object Storage 的價格<strong>本次未查</strong>。</p>
+    <h3 id="sec-6-6">6.6 DNS（DNS 代管在 Linode 時）</h3>
+    <pre><code>linode-cli domains create --type master --domain &lt;網域&gt; --soa_email &lt;信箱&gt;
+    linode-cli domains records-create &lt;DOMAIN_ID&gt; --type A --name &#x27;&#x27; --target &lt;VM IPv4&gt;
+    linode-cli domains records-create &lt;DOMAIN_ID&gt; --type AAAA --name &#x27;&#x27; --target &lt;VM IPv6&gt;</code></pre>
+    <p>如果 DNS 留在原本的註冊商，這步就不需要。</p>
+    <h3 id="sec-6-7">6.7 日常維運</h3>
+    <table>
+    <thead><tr><th>用途</th><th>指令</th></tr></thead>
+    <tbody>
+    <tr><td data-label="用途">列出／查看</td><td data-label="指令"><code>linodes list</code>、<code>linodes view &lt;ID&gt;</code></td></tr>
+    <tr><td data-label="用途">開關機</td><td data-label="指令"><code>linodes boot &lt;ID&gt;</code>、<code>linodes reboot &lt;ID&gt;</code>、<code>linodes shutdown &lt;ID&gt;</code></td></tr>
+    <tr><td data-label="用途">備份</td><td data-label="指令"><code>linodes backups-enable &lt;ID&gt;</code>、<code>backups-list &lt;ID&gt;</code>、<code>backup-restore</code>、<code>backups-cancel</code></td></tr>
+    <tr><td data-label="用途">手動快照</td><td data-label="指令"><code>linodes snapshot &lt;ID&gt; --label pre-deploy-2026-12-xx</code></td></tr>
+    <tr><td data-label="用途">調整規格</td><td data-label="指令"><code>linodes resize &lt;ID&gt;</code>（改 type）</td></tr>
+    <tr><td data-label="用途">SSH 連線</td><td data-label="指令"><code>linode-cli ssh &lt;使用者&gt;@phobos-web</code>（<code>ssh</code> plugin，以 label 連線）</td></tr>
+    <tr><td data-label="用途">事件紀錄</td><td data-label="指令"><code>linode-cli events list</code></td></tr>
+    <tr><td data-label="用途">刪除</td><td data-label="指令"><code>linodes delete &lt;ID&gt;</code>（<strong>不可逆</strong>）</td></tr>
+    </tbody>
+    </table>
+    <p>在 VM 裡面可以用 <code>linode-cli metadata user-data</code>、<code>metadata instance</code> 查看自己的 metadata（<code>metadata</code> plugin）。</p>
+  </section>
+  <section>
+    <h2 id="sec-7" data-num="7">注意事項</h2>
+    <ol>
+    <li><strong>密碼和 token 不要寫進指令</strong>：<code>--root_pass</code> 不帶值會改成提示輸入；token 只放在 <code>~/.config/linode-cli</code> 或環境變數。</li>
+    <li><strong>寫腳本一律加 <code>--no-defaults</code></strong>，避免 <code>configure</code> 的預設值被悄悄套用。</li>
+    <li><strong>DB 與 VM 放在同一區</strong>：跨區連 Managed DB 會計流量費（官方計費說明）。</li>
+    <li><strong><code>--ssl_connection</code> 必須為 true</strong>：<code>DATABASE_URL</code> 要加 SSL 參數，ETL 的 psycopg 連線也一樣。目前 <code>lib/db/client.ts</code> 只吃 <code>connectionString</code>，應該可以從 URL 參數帶入 SSL 設定，但<strong>未實測</strong>。</li>
+    <li>官方文件與 <code>--help</code> 有出入時，以 <code>--help</code> 為準：例如 <code>--all</code> 已棄用、應改用 <code>--all-columns</code>；<code>--authorized_keys</code> 在建立時也能用。</li>
+    </ol>
+  </section>
+  <section>
+    <h2 id="sec-8" data-num="8">待決（部署前要拍板）</h2>
+    <ol>
+    <li><strong>DB：C1 託管（US$16／月）或 C2 自架</strong>。C1 省下備份與升級的麻煩；C2 每月省 US$16，但要自己排 <code>pg_dump</code> 並演練還原。</li>
+    <li><strong>區域</strong>：建議 <code>jp-tyo-3</code>（§5.1）。</li>
+    <li><strong>OS</strong>：建議 <code>ubuntu26.04</code>（§5.4）。</li>
+    <li><strong>DNS 代管在哪</strong>：Linode 或原本的註冊商。</li>
+    <li><strong>Token 的 scope 與到期日</strong>。</li>
+    </ol>
+    <p>拍板後依 <code>/to-tickets</code> 開票，建議切成：VM ＋ 防火牆 ＋ cloud-init、DB、Web 部署（systemd ＋ Caddy）、ETL timer、DNS ＋ TLS、備份。</p>
+  </section>
+  <section>
+    <h2 id="sec-9" data-num="9">資料來源</h2>
+    <ul>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/cli-1">Akamai：Linode CLI 總覽</a></li>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/getting-started-with-the-linode-cli">Akamai：Getting started with the Linode CLI</a></li>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/linode-instances-commands">Akamai：Linode instances 指令</a></li>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/object-storage-commands">Akamai：Object Storage 指令</a></li>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/domains-commands">Akamai：Domains 指令</a></li>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/administration-commands">Akamai：Administration 指令</a></li>
+    <li><a href="https://github.com/linode/linode-cli">GitHub：linode/linode-cli</a>、<a href="https://github.com/linode/linode-cli/wiki/Configuration">wiki：Configuration</a>、<a href="https://github.com/linode/linode-cli/wiki/Output">wiki：Output</a>、<a href="https://github.com/linode/linode-cli/wiki/Usage">wiki：Usage</a></li>
+    <li><a href="https://techdocs.akamai.com/cloud-computing/docs/understanding-how-billing-works">Akamai：計費說明（跨區流量）</a></li>
+    <li>公開 API（2026-12-09 實際呼叫）：<code>https://api.linode.com/v4/regions</code>、<code>/v4/linode/types</code>、<code>/v4/databases/types</code>、<code>/v4/databases/engines</code>、<code>/v4/images</code></li>
+    <li><code>linode-cli</code> v5.70.0 的 <code>--help</code>（2026-12-09 以 <code>uvx</code> 執行）</li>
+    </ul>
+    <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>plan/</code>（發想脈絡），拍板後可照做的部署步驟應整理進 <code>spec/</code>。_</p>
+  </section>
+
+  <footer class="page-foot">
+    自動由 <code>docs/plan/linode-cli-2026-12-09.md</code> 產生 · <code>python3 scripts/build_docs.py</code>
+  </footer>
+
+  </div>
+</div>
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc nav a'));
+  if (!links.length) return;
+  var byId = {};
+  var targets = [];
+  links.forEach(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    var el = document.getElementById(id);
+    if (el) { byId[id] = a; targets.push(el); }
+  });
+  if ('IntersectionObserver' in window) {
+    var visible = {};
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+      var active = null;
+      for (var i = 0; i < targets.length; i++) {
+        if (visible[targets[i].id]) { active = targets[i].id; break; }
+      }
+      links.forEach(function (a) { a.classList.remove('active'); });
+      if (active && byId[active]) byId[active].classList.add('active');
+    }, { rootMargin: '0px 0px -70% 0px', threshold: 0 });
+    targets.forEach(function (t) { obs.observe(t); });
+  }
+  // 手機版預設收合目錄
+  var box = document.querySelector('.toc-box');
+  if (box && window.matchMedia('(max-width: 960px)').matches) box.removeAttribute('open');
+})();
+</script>
+</body>
+</html>

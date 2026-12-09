@@ -1,12 +1,12 @@
 # 部署平台比較 — Cloudflare／Google Cloud／Linode（2026-12-09）
 
-<!--badges: 類型=研究/選型; 對象=Web（Next.js 16）、Postgres 16、Python ETL; 狀態=比較完成、未實測、待決; 與 ADR 關係=拍板後需更新 adr 的部署選項-->
+<!--badges: 類型=研究/選型; 對象=Web（Next.js 16）、Postgres 16、Python ETL; 狀態=已決策：Linode（2026-12-09）; 與 ADR 關係=已更新 adr 部署選項-->
 
 > 比較把 Phobos 部署到三個平台的做法、程式改動、維運負擔與月費。三者都可行，差別在取捨：**Cloudflare** 固定成本最低，但 Web 要改 3 處程式；**Google Cloud** 程式幾乎不改、也最省維運，但 Cloud SQL 有固定月費；**Linode** 最貼近 ADR 既有的「自架 `next start`」，但機器要自己顧，而且沒有台灣機房。
 >
 > ⚠️ 多數結論**依官方文件推論、尚未實測**；費用數字的查證程度不一，§6 逐項標註「官方」「第三方」「未查證」。Cloudflare 的細節見 `plan/deploy-cloudflare-2026-12-09.md`，本文只摘要。
 >
-> 現行決策：`adr/decisions.md` §部署為「**Vercel 或自架 `next start`**」。
+> **後續（2026-12-09）：batu 決定採用 C. Linode**，`adr/decisions.md` 已更新。後來以 Linode 公開 API 驗證：**確認沒有台灣區域**；Managed PostgreSQL 1 GB 單節點 **US$16** 為官方價格（原本是第三方數字）。CLI 操作與實際數字見 `plan/linode-cli-2026-12-09.md`。以下內容保留比較當時的原文。
 
 ---
 

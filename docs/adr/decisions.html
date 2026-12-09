@@ -186,7 +186,7 @@
     <tr><td data-label="角色">UI</td><td data-label="選擇"><strong>shadcn/ui + Tailwind</strong></td><td data-label="原因">元件原始碼複製進專案（是「你的程式碼」）、最好替換；配合分層設計彈性大</td></tr>
     <tr><td data-label="角色">資料庫</td><td data-label="選擇"><strong>PostgreSQL</strong></td><td data-label="原因">結構化、關聯性強；作為 Node 與 Python 之間的整合邊界</td></tr>
     <tr><td data-label="角色">資料 ETL / 爬蟲</td><td data-label="選擇"><strong>Python</strong></td><td data-label="原因">psycopg 與標準庫已足夠；原先 pybaseball 前提已隨 §6.4 演變，但語言結論不變</td></tr>
-    <tr><td data-label="角色">部署</td><td data-label="選擇"><strong>Vercel 或自架 <code>next start</code></strong></td><td data-label="原因">Next.js 原生支援，SSG 頁面可搭 CDN，起步階段免運維</td></tr>
+    <tr><td data-label="角色">部署</td><td data-label="選擇"><strong>自架 <code>next start</code>：Linode（Akamai Cloud）VM</strong>（2026-12-09 定；原為「Vercel 或自架 <code>next start</code>」）</td><td data-label="原因">Next.js 原生支援、程式不必改；Web、ETL（systemd timer）可放同一台機器。代價是維運要自己處理（原本「起步階段免運維」的理由不再成立）。三方案比較見 <code>plan/deploy-platforms-comparison-2026-12-09.md</code>，CLI 操作見 <code>plan/linode-cli-2026-12-09.md</code></td></tr>
     </tbody>
     </table>
     <blockquote><p>後端<strong>不另起 NestJS</strong>。初期用 Next.js 全包，但刻意把 business logic / 資料存取分層封裝（見 §4），未來若功能 3、4 複雜度長出來，可把 <code>lib/services</code> 抽成獨立服務。</p></blockquote>

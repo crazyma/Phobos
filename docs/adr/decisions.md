@@ -35,7 +35,7 @@
 | UI | **shadcn/ui + Tailwind** | 元件原始碼複製進專案（是「你的程式碼」）、最好替換；配合分層設計彈性大 |
 | 資料庫 | **PostgreSQL** | 結構化、關聯性強；作為 Node 與 Python 之間的整合邊界 |
 | 資料 ETL / 爬蟲 | **Python** | psycopg 與標準庫已足夠；原先 pybaseball 前提已隨 §6.4 演變，但語言結論不變 |
-| 部署 | **Vercel 或自架 `next start`** | Next.js 原生支援，SSG 頁面可搭 CDN，起步階段免運維 |
+| 部署 | **自架 `next start`：Linode（Akamai Cloud）VM**（2026-12-09 定；原為「Vercel 或自架 `next start`」） | Next.js 原生支援、程式不必改；Web、ETL（systemd timer）可放同一台機器。代價是維運要自己處理（原本「起步階段免運維」的理由不再成立）。三方案比較見 `plan/deploy-platforms-comparison-2026-12-09.md`，CLI 操作見 `plan/linode-cli-2026-12-09.md` |
 
 > 後端**不另起 NestJS**。初期用 Next.js 全包，但刻意把 business logic / 資料存取分層封裝（見 §4），未來若功能 3、4 複雜度長出來，可把 `lib/services` 抽成獨立服務。
 

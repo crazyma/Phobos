@@ -9,6 +9,13 @@
 
 ### 2026-12-09
 
+- [x] **研究 `linode-cli`，為部署到 Linode 做準備**——全文見 `plan/linode-cli-2026-12-09.md`。依據官方文件、以 `uvx` 實際執行 linode-cli v5.70.0 讀 `--help`，以及 Linode 公開 API 的實際回應整理。重點：
+  - **沒有台灣區域**（API 確認），建議 **Tokyo 3 `jp-tyo-3`**（Managed DB、Object Storage、VPC、Metadata 都支援；Tokyo 2 沒有 Object Storage 和 VPC）。
+  - **官方價格**：2 GB VM US$12 ＋ 備份 US$2.5；Managed PostgreSQL 1 GB 單節點 US$16 ⇒ 託管 DB（C1）US$30.5／自架 DB（C2）US$14.5。
+  - 建議 `uv tool install linode-cli --with boto3`（本機沒有 pipx；`obj` plugin 需要 boto3）、`postgresql/16`（與本機開發版本一致）、`ubuntu26.04`。
+  - 寫好 SSH key、防火牆、VM（含 cloud-init）、Managed DB、DNS、備份的指令草稿，**都還沒執行**；防火牆規則的 JSON 結構未實測。
+  - 順帶記錄：`adr/decisions.md` §2 部署已改為 Linode。
+  - 待決：DB 用 C1 或 C2、區域、OS、DNS 代管在哪、token scope（見該文 §8）。
 - [x] **寫部署平台三方案比較（Cloudflare／Google Cloud／Linode）**——全文見 `plan/deploy-platforms-comparison-2026-12-09.md`。三者都可行，差別在取捨：Cloudflare 月費最低（約 US$5 ＋ DB），但 Web 要改 3 處；Google Cloud（Cloud Run ＋ Cloud SQL ＋ Cloud Run Jobs ＋ Scheduler）程式幾乎不改、維運最省，有台灣區域 asia-east1，月費約 US$8–15；Linode 符合 ADR 的「自架 `next start`」，程式不改，但要自己顧機器、查無官方台灣機房，月費約 US$12（自架 DB）～ US$28（託管 DB）。**傾向 Google Cloud**，前提是 Cloud SQL 共享核心能開在 asia-east1（未確認）。費用數字逐項標註查證程度，部分來自第三方。
 - [x] **評估部署到 Cloudflare 的可行性**——全文見 `plan/deploy-cloudflare-2026-12-09.md`。結論：可行、難度中等。Web 上 Workers（建議 OpenNext 而非實驗性的 vinext），需改 3 處：模組層級 DB pool（12 個模組依賴）、名詞 frontmatter 執行期 `fs` 讀檔、ISR（4 條路由）。Postgres 改外部託管＋Hyperdrive（不考慮 D1）。ETL 建議留在 Cloudflare 以外。實際上需 Workers Paid（US$5／月）。**多數結論依文件推論、未實測**。後續待決項見「待決問題」。
 
@@ -549,7 +556,7 @@
 - [x] ~~**（2026-07-27 ETL 整合浮現）`affiliation` enum 的 `free_agent` 不可達**~~ → **已定：補對照**（2026-07-27，batu）。新增 `transaction_type` enum 值 `declare_fa`（migration `0001`），StatsAPI「Declared Free Agency」/typeCode `DFA` → `declare_fa` → 投影 `free_agent`（清隊、重設 active）。spec-01 §B.3/§C.3 已更新。
 - [x] ~~**（2026-07-27 ETL 整合浮現）`season_pitching_stats.lob_pct` 的層級範圍**~~ → **已定：所有層級皆算**（2026-07-27，batu）。移除 MLB-only（sabermetrics）閘門；LOB% 由計數欄自算、每層級皆有輸入，且投手表無 `hbp` 欄故 services 無法事後重算 → 必須 ETL 落庫。
 - [x] ~~**（2026-07-27 evening 對帳浮現）下放小聯盟球員顯示錯隊**~~ → **已修正**（2026-07-27，票 `.scratch/projection-assign-fix/issues/01` 完成，見 ✅ 已完成）。費爾柴德(656413) SEA/MLB→Tacoma(529/3A)、林昱珉(801179) AZ/MLB→Reno(2310/3A)。根因：小聯盟「assigned to [隊]」異動（typeCode ASG）被歸 `other`、投影不動隊。正解：新增 `assign` 型別（enum migration `0002`）+ B.3 規則（assign→rostered 於 to_team、無法解析則 no-op 不清隊；以 description 片語與 invited-non-roster/rehab/國家隊區分）。spec-01 B.3/C.3 已更新。
-- [ ] **（2026-12-09 部署評估）部署平台選哪個：Cloudflare／Google Cloud／Linode？** 三方案比較見 `plan/deploy-platforms-comparison-2026-12-09.md`（傾向 Google Cloud；拍板前先補查該文 §8 列的 4 項數字）。Cloudflare 細節如下——評估見 `plan/deploy-cloudflare-2026-12-09.md`：可行、中等難度，但會推翻 `adr/decisions.md` 的部署選項（Vercel 或自架 `next start`）。建議先在分支上用 `@opennextjs/cloudflare` 做**本機 POC**，取得實際 bundle 大小與完整阻礙清單後再拍板。拍板時一併決定：Postgres 供應商、ISR 保留（R2＋Durable Objects）或改即時渲染、ETL 放哪（建議 Cloudflare 以外）。名詞 frontmatter 改為 build 時產生（plan §3.2）與平台無關，可先做。
+- [x] ~~**（2026-12-09 部署評估）部署平台選哪個：Cloudflare／Google Cloud／Linode？**~~ → **已決策（2026-12-09，batu）：Linode（Akamai Cloud）**。DB 用託管（C1）或自架（C2）、區域尚未定。原評估如下：三方案比較見 `plan/deploy-platforms-comparison-2026-12-09.md`（傾向 Google Cloud；拍板前先補查該文 §8 列的 4 項數字）。Cloudflare 細節如下——評估見 `plan/deploy-cloudflare-2026-12-09.md`：可行、中等難度，但會推翻 `adr/decisions.md` 的部署選項（Vercel 或自架 `next start`）。建議先在分支上用 `@opennextjs/cloudflare` 做**本機 POC**，取得實際 bundle 大小與完整阻礙清單後再拍板。拍板時一併決定：Postgres 供應商、ISR 保留（R2＋Durable Objects）或改即時渲染、ETL 放哪（建議 Cloudflare 以外）。名詞 frontmatter 改為 build 時產生（plan §3.2）與平台無關，可先做。
 
 ---
 
