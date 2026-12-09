@@ -432,7 +432,11 @@
 
 ## ▶️ 進行中 / 下一步
 
-- [ ] **部署到 Linode**：① ~~batu 安裝 linode-cli 並登入~~（2026-12-09 完成：v5.70.0，用瀏覽器登入，預設值為 `jp-tyo-3`／`g6-standard-1`／`linode/ubuntu26.04`；帳號是全新的，目前沒有任何資源、沒有 SSH key、餘額 0、沒有促銷額度、**2FA 未開**）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行；② 以 `/to-tickets` 開部署票（VM ＋ 防火牆 ＋ cloud-init、自架 Postgres、Web 部署（systemd ＋ Caddy，IP ＋ HTTPS）、ETL timer、備份）。依據：`plan/linode-cli-2026-12-09.md`。
+- [ ] **`linode-deploy`（6 票，`.scratch/linode-deploy/issues/`）——部署到 Linode**。依據 `plan/linode-cli-2026-12-09.md`。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
+  - **01** 開一台能登入、已加固的 VM（⚠️ 開始計費，執行前需 batu 同意）→ **02** 網站以 `https://<IP>` 上線並顯示真實資料 → **03** ETL 排程／**04** 備份與還原演練／**05** 一鍵更新部署（三者都只依賴 02，可以平行）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
+  - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
+  - **repo 是公開的**（`crazyma/Phobos`）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。
+  - 帳號安全的待辦（batu）：開啟 Linode 帳號 2FA；確認 `~/.ssh/id_ed25519` 有設 passphrase。
 
 - [ ] **`sign-minor-league-projection`（1 票，`.scratch/sign-minor-league-projection/issues/`）——`sign` 沒有區分小聯盟約，把球員投影上大聯盟名單**。2026-08-13 由 `sync_run #430`／`#432` 的對帳浮現：費爾柴德投影為「水手・mlb(136)」，上游名單快照是「Tacoma・aaa(529)」；站上顯示與實際名單不符。
   - **兩個獨立成因，各自都足以造成這次的錯誤**：**A** `_ROSTER_TYPES` 含 `sign` ⇒ 取 `to_team` 的隊/層級，而小聯盟約的 `to_team` 是**母球團（mlb）**——**實測六筆 `sign` 事件 100% 都是 minor league contract、100% 都投影成 mlb，這條規則對我們的資料從來沒有正確過**，只是多數情況被後續事件蓋掉；**B** 排序鍵 `(effective_date, announced_at, id)` 在同日退化成 `id`——**實測 38 組同日多事件的 `announced_at` 100% 相同**，等於每個多事件日的結果都由 ingest 順序決定。

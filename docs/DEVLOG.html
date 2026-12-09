@@ -747,7 +747,13 @@
   <section>
     <h2 id="sec-2">▶️ 進行中 / 下一步</h2>
     <ul class="todo">
-    <li class=""><strong>部署到 Linode</strong>：① ~~batu 安裝 linode-cli 並登入~~（2026-12-09 完成：v5.70.0，用瀏覽器登入，預設值為 <code>jp-tyo-3</code>／<code>g6-standard-1</code>／<code>linode/ubuntu26.04</code>；帳號是全新的，目前沒有任何資源、沒有 SSH key、餘額 0、沒有促銷額度、<strong>2FA 未開</strong>）。注意：<code>linode-cli configure</code> 是互動式指令，在 Claude Code 用 <code>!</code> 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行；② 以 <code>/to-tickets</code> 開部署票（VM ＋ 防火牆 ＋ cloud-init、自架 Postgres、Web 部署（systemd ＋ Caddy，IP ＋ HTTPS）、ETL timer、備份）。依據：<code>plan/linode-cli-2026-12-09.md</code>。</li>
+    <li class=""><strong><code>linode-deploy</code>（6 票，<code>.scratch/linode-deploy/issues/</code>）——部署到 Linode</strong>。依據 <code>plan/linode-cli-2026-12-09.md</code>。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：<code>linode-cli configure</code> 是互動式指令，在 Claude Code 用 <code>!</code> 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
+    <ul>
+    <li><strong>01</strong> 開一台能登入、已加固的 VM（⚠️ 開始計費，執行前需 batu 同意）→ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料 → <strong>03</strong> ETL 排程／<strong>04</strong> 備份與還原演練／<strong>05</strong> 一鍵更新部署（三者都只依賴 02，可以平行）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
+    <li><strong>拆票決策（2026-12-09，batu）</strong>：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；<strong>SSH 對所有來源開放</strong>，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 <code>PerSourcePenalties</code>、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；<strong>sudo 要輸入密碼</strong>，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。</li>
+    <li><strong>repo 是公開的</strong>（<code>crazyma/Phobos</code>）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。</li>
+    <li>帳號安全的待辦（batu）：開啟 Linode 帳號 2FA；確認 <code>~/.ssh/id_ed25519</code> 有設 passphrase。</li>
+    </ul></li>
     </ul>
     <ul class="todo">
     <li class=""><strong><code>sign-minor-league-projection</code>（1 票，<code>.scratch/sign-minor-league-projection/issues/</code>）——<code>sign</code> 沒有區分小聯盟約，把球員投影上大聯盟名單</strong>。2026-08-13 由 <code>sync_run #430</code>／<code>#432</code> 的對帳浮現：費爾柴德投影為「水手・mlb(136)」，上游名單快照是「Tacoma・aaa(529)」；站上顯示與實際名單不符。
