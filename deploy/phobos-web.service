@@ -8,7 +8,8 @@ Wants=network-online.target
 Type=simple
 User=phobos
 Group=phobos
-WorkingDirectory=/home/phobos/phobos
+# ~/current 是 symlink，指向目前的 release（deploy/deploy.sh 切換）；.env 固定在 ~/phobos。
+WorkingDirectory=/home/phobos/current
 EnvironmentFile=/home/phobos/phobos/.env
 Environment=NODE_ENV=production
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000

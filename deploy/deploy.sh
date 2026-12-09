@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# 一鍵更新部署（票 05）。以 phobos 執行，從 Mac：
+#   ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'            # 部署 origin/main
+#   ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh <ref>'      # 部署指定 branch／commit
+#   ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh rollback'   # 切回上一版（不重跑 migration）
+#
+# 每次部署都匯出成一個新的 release 目錄，在那裡安裝相依、migration、build；全部成功
+# 才把 ~/current 原子地切過去並重啟網站。切換之前任何一步失敗，網站繼續由舊版服務。
+# 重啟後若網站沒有以新版本回應，會自動切回舊版。
+# 注意：migration 在 build 之前跑，build 失敗時 DB 已是新 schema——migration 要寫成
+# 舊版程式也能用（先加欄位、下一版再刪），舊版才能安全地繼續服務。
+set -euo pipefail
+
+SRC=/home/phobos/phobos          # git checkout；正式 .env 在這裡
+RELEASES=/home/phobos/releases
+CURRENT=/home/phobos/current     # 網站與 ETL 的執行目錄（symlink）
+KEEP=3                           # 保留幾份 release（目前與上一版永遠保留）
+export PATH="$HOME/.local/bin:$PATH"
+
+log() { printf '\n==> %s\n' "$*"; }
+
+switch_to() {  # 原子地把 ~/current 指到 $1
+  ln -sfn "$1" "$CURRENT.new"
+  mv -T "$CURRENT.new" "$CURRENT"
+}
+
+restart_web() { sudo -n /usr/bin/systemctl restart phobos-web.service; }
+
+# 等網站回 200；有給版本時，另外要求 <meta name="phobos-build"> 等於該版本。
+wait_for() {
+  local want=$1 html got=""
+  for _ in $(seq 1 30); do
+    if html=$(curl -fsS --max-time 5 http://127.0.0.1:3000/ 2>/dev/null); then
+      got=$(grep -o '<meta name="phobos-build" content="[^"]*"' <<<"$html" | sed 's/.*content="//;s/"$//' || true)
+      if [[ -z "$want" || "$got" == "$want" ]]; then return 0; fi
+    fi
+    sleep 2
+  done
+  echo "網站沒有在 60 秒內以版本 ${want:-（任意）} 回應（最後看到：${got:-無回應}）" >&2
+  return 1
+}
+
+sha_of() { cat "$1/.build-sha" 2>/dev/null || true; }
+
+if [[ "${1:-}" == "rollback" ]]; then
+  prev=$(cat "$RELEASES/.previous")
+  cur=$(readlink -f "$CURRENT")
+  log "切回上一版：$prev"
+  switch_to "$prev"
+  echo "$cur" > "$RELEASES/.previous"
+  restart_web
+  wait_for "$(sha_of "$prev")"
+  log "完成：網站由 $prev 服務"
+  exit 0
+fi
+
+ref=${1:-origin/main}
+log "取得最新程式碼"
+git -C "$SRC" fetch -q origin
+sha=$(git -C "$SRC" rev-parse --short=7 "$ref^{commit}")
+prev=$(readlink -f "$CURRENT")
+rel="$RELEASES/$(date +%Y%m%d-%H%M%S)-$sha"
+
+switched=0
+on_exit() {
+  local rc=$?
+  if [[ $rc -ne 0 && $switched -eq 0 ]]; then
+    rm -rf "$rel"
+    echo >&2
+    echo "部署失敗（exit $rc）：沒有切換，網站仍由舊版服務（$prev）。" >&2
+  fi
+}
+trap on_exit EXIT
+
+log "匯出 $ref（$sha）到 $rel"
+mkdir -p "$rel"
+git -C "$SRC" archive "$sha" | tar -x -C "$rel"
+ln -s "$SRC/.env" "$rel/.env"
+echo "$sha" > "$rel/.build-sha"
+cd "$rel"
+
+log "安裝相依（依 lockfile，不升級）"
+pnpm install --frozen-lockfile
+(cd etl && uv sync --frozen)
+
+log "migration"
+pnpm db:migrate
+
+log "build"
+NEXT_PUBLIC_BUILD_SHA="$sha" pnpm build
+
+log "切換並重啟網站"
+echo "$prev" > "$RELEASES/.previous"
+switch_to "$rel"
+switched=1
+if ! { restart_web && wait_for "$sha"; }; then
+  echo "新版沒有正常啟動，切回舊版 $prev" >&2
+  switch_to "$prev"
+  restart_web || true
+  wait_for "$(sha_of "$prev")" || true
+  exit 1
+fi
+
+if [[ "$ref" == "origin/main" ]]; then
+  # 讓 ~/phobos 的部署／備份腳本與線上版本一致
+  git -C "$SRC" merge -q --ff-only origin/main
+fi
+
+log "清理舊 release（保留最新 $KEEP 份，以及目前與上一版）"
+ls -1dt "$RELEASES"/*/ | tail -n +$((KEEP + 1)) | while read -r d; do
+  d=${d%/}
+  [[ "$d" == "$rel" || "$d" == "$prev" ]] && continue
+  rm -rf "$d"
+done
+
+log "完成：網站版本 $sha（$rel）"

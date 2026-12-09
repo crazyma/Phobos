@@ -13,7 +13,8 @@ Wants=network-online.target
 Type=oneshot
 User=phobos
 Group=phobos
-WorkingDirectory=/home/phobos/phobos/etl
+# 與網站同一個 release（~/current），程式與 schema 版本一致。
+WorkingDirectory=/home/phobos/current/etl
 ExecStart=/usr/bin/flock --nonblock /home/phobos/.phobos-etl.lock /home/phobos/.local/bin/uv run --frozen python -m etl.sync %i
 TimeoutStartSec=1h
 Nice=10
