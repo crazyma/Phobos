@@ -261,10 +261,13 @@ linode-cli domains records-create <DOMAIN_ID> --type AAAA --name '' --target <VM
 
 ## 8. 待決（部署前要拍板）
 
-1. **DB：C1 託管（US$16／月）或 C2 自架**。C1 省下備份與升級的麻煩；C2 每月省 US$16，但要自己排 `pg_dump` 並演練還原。
+1. ~~**DB：C1 託管（US$16／月）或 C2 自架**~~ → **已定（2026-12-09，batu）：C2 自架**，與 Web、ETL 同一台 VM；月費 US$14.5（2 GB VM ＋ 備份）。§6.4 的託管 DB 指令保留作參考，不採用。
+   - **重建需要的資料**：用 migration ＋ repo 內的 seed（`lib/db/seed/players.ts` 白名單、`teams.ts` 的 30 支大聯盟中文隊名）＋ ETL 全量同步即可重建。**DB 唯一獨有的資料是 1 筆 manual event #6153**（2026-12-09 實測：`transaction_events` 中 statsapi 261 筆、manual 1 筆），它的欄位完整記在 DEVLOG（2026-08-13），可以用 ETL CLI 的 `add-event` 重新補錄。
+   - 備份：Linode Backups（US$2.5／月），外加每日 `pg_dump`（systemd timer）。
+   - Postgres 16 綁定 `127.0.0.1`，不對外開放。
 2. **區域**：建議 `jp-tyo-3`（§5.1）。
 3. **OS**：建議 `ubuntu26.04`（§5.4）。
-4. **DNS 代管在哪**：Linode 或原本的註冊商。
+4. ~~**DNS 代管在哪**~~ → **已定（2026-12-09，batu）：先不買網域**。網站定位是作品集（放在履歷上），先用 **IP ＋ HTTPS** 上線：Let's Encrypt 從 2026-01-15 起正式提供 IP 憑證（效期 6 天，Caddy 會自動續期；需要新版 Caddy，**未實測**）。**正式寫進履歷前再買網域**；屆時只要新增 DNS 紀錄，再把 Caddy 的站名改成網域即可，不必重做。§6.6 暫時不需要。
 5. **Token 的 scope 與到期日**。
 
 拍板後依 `/to-tickets` 開票，建議切成：VM ＋ 防火牆 ＋ cloud-init、DB、Web 部署（systemd ＋ Caddy）、ETL timer、DNS ＋ TLS、備份。
