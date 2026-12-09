@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — 開一台能登入、已加固的 VM
 
-**Status:** ready-for-agent
+**Status:** done（2026-12-09）
 
 ## 已拍板的決策（2026-12-09，batu）
 
@@ -23,15 +23,17 @@
 
 ## 驗收
 
-- [ ] Postgres 16 只監聽 `127.0.0.1`／`::1`；網站與 ETL 使用專屬帳號和強密碼（不沿用開發環境的帳密）
-- [ ] VM 上的正式 `.env` 設好 `DATABASE_URL` 和 `NEXT_PUBLIC_SITE_URL=https://<IP>`；不在 repo 裡
-- [ ] 依上述順序灌好資料，並補錄 #6153；`evening` 對帳**沒有 reconciliation 警告**
-- [ ] 資料與本機一致：5 名球員、30 支大聯盟中文隊名、`transaction_events` 的 statsapi 筆數 ≥ 261、manual 1 筆；各球員的投影結果與本機相同
-- [ ] 網站由 systemd 以非 root 身分常駐：掛掉會自動重啟、開機會自動啟動
-- [ ] Caddy 反向代理到網站；取得 Let's Encrypt IP 憑證且設定自動續期；HTTP 會轉到 HTTPS
-- [ ] 瀏覽器打開 `https://<IP>` 沒有警告；`/`、`/players`、一個球員頁、`/glossary`、一則名詞頁都正常顯示
-- [ ] sitemap、robots、OG 的網址都是 `https://<IP>`，不是 `phobos.tw`
-- [ ] 重開 VM 之後，網站和 HTTPS 自動恢復
-- [ ] runbook 補上本票的步驟；DEVLOG 回寫，並記下「上線後一週內確認憑證至少自動續期過一次」作為追蹤項
+- [x] Postgres 16 只監聽 `127.0.0.1`／`::1`；網站與 ETL 使用專屬帳號和強密碼（不沿用開發環境的帳密）
+- [x] VM 上的正式 `.env` 設好 `DATABASE_URL` 和 `NEXT_PUBLIC_SITE_URL=https://<IP>`；不在 repo 裡
+- [x] 依上述順序灌好資料，並補錄 #6153；`evening` 對帳**沒有 reconciliation 警告**——**例外**：有 2 筆 mismatch（費爾柴德 656413、鄭宗哲 691907），與本機 2026-12-08 批次完全相同，當天已判定為上游名單快照落差、刻意不補 manual event（見 DEVLOG 2026-12-08），非部署問題
+- [x] 資料與本機一致：5 名球員、30 支大聯盟中文隊名、`transaction_events` 的 statsapi 筆數 ≥ 261、manual 1 筆；各球員的投影結果與本機相同
+- [x] 網站由 systemd 以非 root 身分常駐：掛掉會自動重啟、開機會自動啟動
+- [x] Caddy 反向代理到網站；取得 Let's Encrypt IP 憑證且設定自動續期；HTTP 會轉到 HTTPS
+- [x] 瀏覽器打開 `https://<IP>` 沒有警告；`/`、`/players`、一個球員頁、`/glossary`、一則名詞頁都正常顯示
+- [x] sitemap、robots、OG 的網址都是 `https://<IP>`，不是 `phobos.tw`
+- [x] 重開 VM 之後，網站和 HTTPS 自動恢復
+- [x] runbook 補上本票的步驟；DEVLOG 回寫，並記下「上線後一週內確認憑證至少自動續期過一次」作為追蹤項
 
 ## Comments
+
+- 2026-12-09：完成。Let's Encrypt IP 憑證一次就申請成功（Caddy 2.11.9，shortlived profile）。需要 root 的步驟收在 `deploy/host-setup.sh`，由 batu 輸入 sudo 密碼執行；DB 密碼只在 VM 的 `.env`。實測結果見 `docs/spec/spec-05-deployment.md` §2.5。補錄的 manual event 在新庫是 #523（本機 #6153）。

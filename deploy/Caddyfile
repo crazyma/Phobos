@@ -1,4 +1,4 @@
-# 由 deploy/host-setup.sh 把 __SITE_ADDRESS__ 代成 VM 的公開 IP，寫入 /etc/caddy/Caddyfile。
+# 由 deploy/host-setup.sh 把下方站名的佔位符代成 VM 的公開 IP，寫入 /etc/caddy/Caddyfile。
 # IP 憑證只能走 Let's Encrypt 的 shortlived profile（效期 6 天，Caddy 會自動續期）。
 https://__SITE_ADDRESS__ {
 	tls {

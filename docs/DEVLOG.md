@@ -23,6 +23,8 @@
 
 - [x] **`linode-deploy` 票 01 完成：開一台能登入、已加固的 VM**（2026-12-09）——Linode `phobos-web`（jp-tyo-3、g6-standard-1、ubuntu26.04、Backups 開、防火牆 `phobos-fw` 只開 22／80／443）。SSH 只收金鑰、禁止 root、關閉密碼登入，OpenSSH 內建 `PerSourcePenalties` 生效；自動安全更新（04:00 重開）；sudo 改為需密碼。Node 24／pnpm 11／uv／Postgres 16（只聽本機）／Caddy 2.11.9 皆已裝好。實測結果見 `spec/spec-05-deployment.md` §1.4；開機設定與安裝腳本為 `deploy/cloud-init.yaml`、`deploy/provision.sh`。
 
+- [x] **`linode-deploy` 票 02 完成：網站以 `https://<IP>` 上線，顯示真實資料**（2026-12-09）——Caddy 取得 Let's Encrypt **IP 憑證**（shortlived，效期約 6 天、自動續期），HTTP 308 轉 HTTPS；`next start` 由 systemd 以 `phobos` 常駐、只聽本機，掛掉自動重啟、重開機自動恢復（以 `linode-cli linodes reboot` 實測）。Postgres 專屬角色 `phobos_app`，密碼隨機產生、只存在 VM 的 `.env`。資料依 migrate → seed → evening → seed → morning → 補錄 manual event 灌入，與本機逐筆一致（球員 5、中文隊名 30、statsapi 事件 261、manual 1、投影相同）；sitemap／robots／OG 皆為 `https://<IP>`。對帳有 2 筆 mismatch，與本機 12-08 相同、屬已判定的上游快照落差。root 步驟收在 `deploy/host-setup.sh`；步驟與實測見 `spec/spec-05-deployment.md` §2。
+
 ### 2026-12-08
 
 - [x] **執行 ETL `morning`＋`evening` 全量同步（`sync_run #436`／`#437`，皆 `success`）**——距上次批次（#435，10-20）七週，補到休賽季。
@@ -435,8 +437,9 @@
 ## ▶️ 進行中 / 下一步
 
 - [ ] **`linode-deploy`（6 票，`.scratch/linode-deploy/issues/`）——部署到 Linode**。依據 `plan/linode-cli-2026-12-09.md`。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
-  - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ **02** 網站以 `https://<IP>` 上線並顯示真實資料 → **03** ETL 排程／**04** 備份與還原演練／**05** 一鍵更新部署（三者都只依賴 02，可以平行）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
+  - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ **02** 網站以 `https://<IP>` 上線並顯示真實資料（2026-12-09 完成）→ **03** ETL 排程／**04** 備份與還原演練／**05** 一鍵更新部署（三者都只依賴 02，可以平行）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
   - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
+  - [ ] **追蹤：2026-12-16 前確認 IP 憑證至少自動續期過一次**（首張憑證效期 12-09～12-16）。從外部查：`echo | openssl s_client -connect <IP>:443 2>/dev/null | openssl x509 -noout -dates`，`notBefore` 晚於 12-09 即代表已續期。
   - **repo 是公開的**（`crazyma/Phobos`）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。
   - ✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；`~/.ssh/id_ed25519` 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8，不急）。
 

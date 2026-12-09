@@ -16,6 +16,10 @@
 | Cloud Firewall | `phobos-fw`（id 234227907） | 入站預設 DROP，只允許 TCP 22／80／443（IPv4＋IPv6）；出站 ACCEPT |
 | VM | `phobos-web`（id 113039340） | `jp-tyo-3`／`g6-standard-1`／`linode/ubuntu26.04`／swap 2 GB／Backups 啟用／tag `phobos` |
 | 部署帳號 | `phobos` | 只能用金鑰 SSH；sudo 要輸入密碼 |
+| 程式碼 | `/home/phobos/phobos` | 以 HTTPS clone 公開 repo；正式 `.env` 在此目錄（權限 600，不進版控） |
+| 資料庫 | 角色 `phobos_app`、資料庫 `phobos` | Postgres 16，只聽 `127.0.0.1`／`::1`；密碼由 `host-setup.sh` 隨機產生，只存在 VM 的 `.env` |
+| 網站服務 | `phobos-web.service` | `next start` 聽 `127.0.0.1:3000`，以 `phobos` 執行；掛掉自動重啟、開機自動啟動 |
+| 反向代理 | Caddy（`/etc/caddy/Caddyfile`） | `https://<IP>` → `127.0.0.1:3000`；Let's Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS |
 
 秘密的存放位置：root 密碼、`phobos` 的 sudo 密碼都存在 batu 的密碼管理器；linode-cli token 存在 `~/.config/linode-cli`。
 
@@ -98,6 +102,73 @@ ssh phobos@<IP> 'bash provision.sh lock-sudo'
 ### 1.5 被鎖在外面時
 
 用 Linode 的 **Lish 網頁主控台**（Cloud Manager → phobos-web → Launch LISH Console），以 root 和密碼管理器裡的 root 密碼登入。Lish 不經過 SSH，所以 sshd 設定錯誤時也能進去。
+
+
+---
+
+## 2. 網站上線（票 02）
+
+基礎設施檔案：
+
+- `deploy/host-setup.sh`：需要 root 的一次性設定——建 DB 角色與資料庫、寫 `.env`、安裝 Caddy 設定與 `phobos-web.service`。角色已存在時會中止，不覆蓋密碼。
+- `deploy/Caddyfile`：Caddy 設定範本（站名用佔位符，由 `host-setup.sh` 代入 IP）。
+- `deploy/phobos-web.service`：網站的 systemd unit。
+
+### 2.1 程式碼與相依套件（phobos，不需 sudo）
+
+```bash
+ssh phobos@<IP> 'git clone https://github.com/crazyma/Phobos.git ~/phobos'
+ssh phobos@<IP> 'bash -lc "cd ~/phobos && pnpm install --frozen-lockfile && cd etl && uv sync"'
+```
+
+非登入的 ssh 指令讀不到 `~/.local/bin`，所以用 `bash -lc` 或寫 `~/.local/bin/uv` 全路徑。
+
+### 2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）
+
+```bash
+ssh -t phobos@<IP> 'sudo bash /home/phobos/phobos/deploy/host-setup.sh <IP>'
+```
+
+執行完 Caddy 就會申請 IP 憑證；網站服務已設為開機啟動，但先不啟動。
+
+### 2.3 灌資料（phobos）
+
+順序有相依：球隊列由 ETL 建立，seed 只補中文隊名，所以 seed 要跑兩次。
+
+```bash
+cd ~/phobos && pnpm db:migrate && pnpm db:seed      # 第一次 seed：中文隊名 0/30，屬預期
+cd etl && uv run python -m etl.sync evening
+cd .. && pnpm db:seed                               # 中文隊名 30/30
+cd etl && uv run python -m etl.sync morning
+uv run etl add-event --player-id 656413 --type assign --date 2026-08-08 --announced 2026-08-08 \
+  --to-team-id 529 --description "人工補錄：對齊上游名單（Tacoma Rainiers）。…"   # 對應本機 manual event #6153
+uv run python -m etl.sync manual
+```
+
+新資料庫的事件 id 會和本機不同（本機 #6153 在 VM 上是 #523），內容相同即可。
+
+### 2.4 build 與啟動
+
+```bash
+ssh phobos@<IP> 'bash -lc "cd ~/phobos && pnpm build"'          # .env 的 NEXT_PUBLIC_SITE_URL 會在這時寫死
+ssh -t phobos@<IP> 'sudo systemctl start phobos-web'           # batu 執行
+```
+
+### 2.5 驗證
+
+2026-12-09 票 02 完成時實測：
+
+| 項目 | 結果 |
+|---|---|
+| IP 憑證 | 簽發者 Let's Encrypt（YE1），SAN 為 IP，效期 12-09～12-16；curl 驗證通過 |
+| HTTP → HTTPS | `http://<IP>/` 回 308 轉 `https://<IP>/` |
+| 頁面 | `/`、`/players`、`/players/701678`、`/glossary`、`/glossary/babip`、`/sitemap.xml`、`/robots.txt` 皆 200；名冊頁有中文隊名與 3A 分區 |
+| 網址 | sitemap 32 筆 `<loc>`、robots 的 Sitemap、首頁與球員頁的 `og:url`／`og:image` 都是 `https://<IP>`；全站 0 處 `phobos.tw` |
+| 資料與本機一致 | 球員 5、中文隊名 30、statsapi 事件 261、manual 1；5 名球員投影逐欄相同、事件逐筆相同 |
+| 對帳 | 2 筆 mismatch（656413、691907），與本機 2026-12-08 批次相同，已判定為上游快照落差（DEVLOG 2026-12-08） |
+| 自動重啟 | `kill -9` 網站程序後 systemd 數秒內重啟（`NRestarts=1`），網站回 200 |
+| 重開機 | `linode-cli linodes reboot` 後開機約 16 秒，postgresql／caddy／phobos-web 皆 active，`/players` 回 200 |
+| 監聽 port | 對外只有 22、80、443；3000、5432、2019（Caddy admin）只聽本機 |
 
 ---
 
