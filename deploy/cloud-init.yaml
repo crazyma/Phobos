@@ -1,0 +1,54 @@
+#cloud-config
+# Phobos — Linode VM 開機設定（.scratch/linode-deploy 票 01）
+#
+# 只處理「開機當下就要成立」的安全基線：部署帳號、SSH 加固、時區、自動安全更新。
+# 套件安裝（Postgres／Node／Caddy／uv）交給 deploy/provision.sh，透過 SSH 執行，看得到輸出。
+#
+# ⚠️ repo 是公開的：本檔不含任何秘密。下方 users 的公鑰佔位符在建立 VM 時由本機公鑰代入
+#    （公鑰的註解含個人資訊，所以不直接寫進 repo）。步驟見 docs/spec/spec-05-deployment.md。
+
+timezone: Asia/Taipei
+
+# 只收金鑰：關閉密碼登入、禁止 root 登入
+ssh_pwauth: false
+disable_root: true
+
+users:
+  - name: phobos
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SSH_PUBKEY__
+    # 暫時免密碼 sudo。batu 第一次登入後用 `sudo passwd phobos` 設定 sudo 密碼，
+    # 再由 provision.sh 的 lock-sudo 步驟移除本設定（決策：sudo 要輸入密碼）。
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+
+write_files:
+  # sshd 採用「先讀到的設定為準」，00- 開頭可以蓋過 cloud-init 自己產生的 50-cloud-init.conf
+  - path: /etc/ssh/sshd_config.d/00-phobos-hardening.conf
+    permissions: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      AllowUsers phobos
+  # 自動安全更新；需要時在 04:00（台灣時間）自動重開，避開 ETL 的 09:00 和 17:30
+  - path: /etc/apt/apt.conf.d/52phobos-unattended-reboot
+    permissions: "0644"
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+
+package_update: true
+package_upgrade: true
+packages:
+  - unattended-upgrades
+  - curl
+  - ca-certificates
+  - gnupg
+  - git
+
+runcmd:
+  - systemctl restart ssh
