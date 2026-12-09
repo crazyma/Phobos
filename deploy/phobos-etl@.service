@@ -1,0 +1,19 @@
+# ETL 批次（%i = morning／evening／manual）。由 phobos-etl-morning.timer、phobos-etl-evening.timer 觸發，
+# 也可手動：sudo systemctl start phobos-etl@morning
+# 安裝位置：/etc/systemd/system/（由 deploy/install-etl-timers.sh 安裝）。
+#
+# 不重疊：同一個 unit 執行中時，systemd 不會再啟動一次；另外以 flock 保證任何兩個批次
+# （含不經 systemd、直接手動執行的）不會同時跑。拿不到鎖就失敗退出，紀錄留在 journal。
+[Unit]
+Description=Phobos ETL batch (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=phobos
+Group=phobos
+WorkingDirectory=/home/phobos/phobos/etl
+ExecStart=/usr/bin/flock --nonblock /home/phobos/.phobos-etl.lock /home/phobos/.local/bin/uv run --frozen python -m etl.sync %i
+TimeoutStartSec=1h
+Nice=10

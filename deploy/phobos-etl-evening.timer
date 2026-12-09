@@ -1,0 +1,11 @@
+# 每天台灣時間 17:30 跑 ETL `evening` 批次（spec-03 §2）。Persistent：VM 關機錯過的那次，開機後補跑。
+[Unit]
+Description=Phobos ETL evening batch at 17:30 Asia/Taipei
+
+[Timer]
+OnCalendar=*-*-* 17:30:00 Asia/Taipei
+Persistent=true
+Unit=phobos-etl@evening.service
+
+[Install]
+WantedBy=timers.target
