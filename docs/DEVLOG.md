@@ -28,6 +28,8 @@
 - [x] **`linode-deploy` 票 03 設定完成：ETL 排程**（2026-12-09）——`phobos-etl@.service` ＋ morning（09:00）／evening（17:30）兩支 systemd timer，以 `phobos` 執行、`Persistent=true` 開機補跑、`flock` 防止批次重疊；`phobos` 加入 `systemd-journal` 可免 sudo 讀紀錄。root 步驟收在 `deploy/install-etl-timers.sh`。步驟見 `spec/spec-05-deployment.md` §3。**驗收尚缺實際排程的觀察**（見進行中）。
 - [x] **更正票 02：VM 補跑一次性 `etl backfill`**（2026-12-09）——票 02 結案時只比對事件與投影，漏了逐場資料（VM 334／71 筆 vs 本機 1623／294）。補跑後 10 張表逐欄比對無缺列。順帶發現：**本機**有 45 筆 2021–2022 年新人聯盟逐場（李灝宇 38、林昱珉 7）的 `is_home`／`opponent_team_id` 是 null，VM 重抓後有值——推測本機 backfill 時還沒填這兩欄、upsert 也不回頭補。本機想補齊可重跑 `uv run etl backfill`。
 
+- [x] **ETL 快取不再無限成長**（2026-12-09，batu 選方案 1）——`FileCache` 的 6 小時 TTL 原本只在讀取時判斷、過期檔從不刪除，本機已累積 135 MB／1084 檔且全部過期。新增 `FileCache.prune()`（含當機殘留的 `.json.tmp`；TTL 為負則不刪），`etl.sync` 每批收尾呼叫，清理失敗只記 warning。pytest +4，etl 全 162 綠；VM 實測過期檔被刪、批次 success。本機的 135 MB 會在下次跑批次時清掉。
+
 ### 2026-12-08
 
 - [x] **執行 ETL `morning`＋`evening` 全量同步（`sync_run #436`／`#437`，皆 `success`）**——距上次批次（#435，10-20）七週，補到休賽季。
@@ -444,7 +446,6 @@
   - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
   - [ ] **追蹤：2026-12-16 前確認 IP 憑證至少自動續期過一次**（首張憑證效期 12-09～12-16）。從外部查：`echo | openssl s_client -connect <IP>:443 2>/dev/null | openssl x509 -noout -dates`，`notBefore` 晚於 12-09 即代表已續期。
   - [ ] **追蹤（票 03）：觀察 2026-12-10 的 09:00 morning 與 17:30 evening 都在 `sync_runs` 留下 `success`，網站 30 分鐘內反映新資料**。查法見 `spec/spec-05-deployment.md` §3.3。
-  - [ ] **待 batu 決定（票 03）：ETL 磁碟快取會無限成長**——`FileCache` 的 6 小時 TTL 只在讀取時判斷，過期檔從不刪除（目前 4.4 MB，含 backfill）。
   - **repo 是公開的**（`crazyma/Phobos`）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。
   - ✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；`~/.ssh/id_ed25519` 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8，不急）。
 
