@@ -432,7 +432,7 @@
 
 ## ▶️ 進行中 / 下一步
 
-- [ ] **部署到 Linode**：① batu 安裝 linode-cli 並登入（`uv tool install linode-cli --with boto3`、`linode-cli configure`）；② 以 `/to-tickets` 開部署票（VM ＋ 防火牆 ＋ cloud-init、自架 Postgres、Web 部署（systemd ＋ Caddy，IP ＋ HTTPS）、ETL timer、備份）。依據：`plan/linode-cli-2026-12-09.md`。
+- [ ] **部署到 Linode**：① ~~batu 安裝 linode-cli 並登入~~（2026-12-09 完成：v5.70.0，用瀏覽器登入，預設值為 `jp-tyo-3`／`g6-standard-1`／`linode/ubuntu26.04`；帳號是全新的，目前沒有任何資源、沒有 SSH key、餘額 0、沒有促銷額度、**2FA 未開**）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行；② 以 `/to-tickets` 開部署票（VM ＋ 防火牆 ＋ cloud-init、自架 Postgres、Web 部署（systemd ＋ Caddy，IP ＋ HTTPS）、ETL timer、備份）。依據：`plan/linode-cli-2026-12-09.md`。
 
 - [ ] **`sign-minor-league-projection`（1 票，`.scratch/sign-minor-league-projection/issues/`）——`sign` 沒有區分小聯盟約，把球員投影上大聯盟名單**。2026-08-13 由 `sync_run #430`／`#432` 的對帳浮現：費爾柴德投影為「水手・mlb(136)」，上游名單快照是「Tacoma・aaa(529)」；站上顯示與實際名單不符。
   - **兩個獨立成因，各自都足以造成這次的錯誤**：**A** `_ROSTER_TYPES` 含 `sign` ⇒ 取 `to_team` 的隊/層級，而小聯盟約的 `to_team` 是**母球團（mlb）**——**實測六筆 `sign` 事件 100% 都是 minor league contract、100% 都投影成 mlb，這條規則對我們的資料從來沒有正確過**，只是多數情況被後續事件蓋掉；**B** 排序鍵 `(effective_date, announced_at, id)` 在同日退化成 `id`——**實測 38 組同日多事件的 `announced_at` 100% 相同**，等於每個多事件日的結果都由 ingest 順序決定。
