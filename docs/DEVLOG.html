@@ -151,7 +151,7 @@
 </head>
 <body>
 <div class="layout">
-  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1">✅ 已完成</a><ul class="sub"><li><a href="#sec-1-1">2026-12-10</a></li><li><a href="#sec-1-2">2026-12-09</a></li><li><a href="#sec-1-3">2026-12-08</a></li><li><a href="#sec-1-4">2026-10-20</a></li><li><a href="#sec-1-5">2026-08-13</a></li><li><a href="#sec-1-6">2026-08-10</a></li><li><a href="#sec-1-7">2026-08-07</a></li><li><a href="#sec-1-8">2026-08-06</a></li><li><a href="#sec-1-9">2026-08-03</a></li><li><a href="#sec-1-10">2026-07-30</a></li><li><a href="#sec-1-11">2026-07-29</a></li><li><a href="#sec-1-12">2026-07-28</a></li><li><a href="#sec-1-13">2026-07-27</a></li><li><a href="#sec-1-14">2026-07-24</a></li><li><a href="#sec-1-15">2026-07-23</a></li><li><a href="#sec-1-16">2026-07-22</a></li><li><a href="#sec-1-17">2026-07-21</a></li></ul></li><li><a href="#sec-2">▶️ 進行中 / 下一步</a></li><li><a href="#sec-3">❓ 待決問題（原自舊 Spec 01；2026-07-23 spec 重建後盤點）</a></li><li><a href="#sec-4">🔮 未來 Phase（先記著，這版不做）</a></li><li><a href="#sec-5">🗂️ 雜項 / 待整理</a></li></ul></nav></details></aside>
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1">✅ 已完成</a><ul class="sub"><li><a href="#sec-1-1">2026-12-11</a></li><li><a href="#sec-1-2">2026-12-10</a></li><li><a href="#sec-1-3">2026-12-09</a></li><li><a href="#sec-1-4">2026-12-08</a></li><li><a href="#sec-1-5">2026-10-20</a></li><li><a href="#sec-1-6">2026-08-13</a></li><li><a href="#sec-1-7">2026-08-10</a></li><li><a href="#sec-1-8">2026-08-07</a></li><li><a href="#sec-1-9">2026-08-06</a></li><li><a href="#sec-1-10">2026-08-03</a></li><li><a href="#sec-1-11">2026-07-30</a></li><li><a href="#sec-1-12">2026-07-29</a></li><li><a href="#sec-1-13">2026-07-28</a></li><li><a href="#sec-1-14">2026-07-27</a></li><li><a href="#sec-1-15">2026-07-24</a></li><li><a href="#sec-1-16">2026-07-23</a></li><li><a href="#sec-1-17">2026-07-22</a></li><li><a href="#sec-1-18">2026-07-21</a></li></ul></li><li><a href="#sec-2">▶️ 進行中 / 下一步</a></li><li><a href="#sec-3">❓ 待決問題（原自舊 Spec 01；2026-07-23 spec 重建後盤點）</a></li><li><a href="#sec-4">🔮 未來 Phase（先記著，這版不做）</a></li><li><a href="#sec-5">🗂️ 雜項 / 待整理</a></li></ul></nav></details></aside>
   <div class="wrap">
 
   <header class="page-head">
@@ -161,12 +161,16 @@
 
   <section>
     <h2 id="sec-1">✅ 已完成</h2>
-    <h3 id="sec-1-1">2026-12-10</h3>
+    <h3 id="sec-1-1">2026-12-11</h3>
+    <ul class="todo">
+    <li class="done"><strong><code>linode-deploy</code> 票 06 完成：換上正式網域 <code>abbc-space.tw</code></strong>——網域於 TWNIC 註冊商（Gandi，<code>.tw</code> 個人可註冊、年費 NT$744）購買，DNS 託管在 Cloudflare（免費方案，灰雲／DNS only，未開橘雲）。A <code>@</code>／<code>www</code> 與 AAAA <code>@</code> 指向 VM。Caddy 站名改為 <code>abbc-space.tw</code>（<code>www</code> 永久導向主站），Let&#x27;s Encrypt 憑證已簽發（有效至 2027-03-11）。<code>NEXT_PUBLIC_SITE_URL</code> 改為 <code>https://abbc-space.tw</code>，一鍵部署至 <code>0e61f32</code>；首頁 <code>og:url</code>、sitemap、robots 皆已指向網域、無殘留 IP。<strong>未開橘雲</strong>：待辦為視需要再評估（需 SSL 模式 Full (strict) 並重測，避免重新導向迴圈）。<strong>不寫進 repo 的資訊</strong>（IP、帳號、nameserver 憑證）皆未記錄。</li>
+    </ul>
+    <h3 id="sec-1-2">2026-12-10</h3>
     <ul class="todo">
     <li class="done"><strong><code>linode-deploy</code> 票 05 完成：一鍵更新部署</strong>——從 Mac 執行 <code>ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/deploy.sh&#x27;</code>：匯出新 release → 依 lockfile 安裝 → migration → build → 原子切換 <code>~/current</code> → 免密碼重啟網站 → 以 <code>&lt;meta name=&quot;phobos-build&quot;&gt;</code> 確認新 sha 在服務（否則自動切回）；另有 <code>rollback</code>。<strong>故意 build 失敗</strong>實測：rc=1、部署期間 15 次探測全 200、線上未切換。sudoers <strong>只</strong>開放 <code>/usr/bin/systemctl restart phobos-web.service</code>，其他 sudo 實測皆要求密碼。網站新增 <code>phobos-build</code> meta（<code>getBuildSha</code>，vitest +2，全 183 綠）。網站與 ETL 的執行目錄改為 <code>~/current</code>。見 <code>spec/spec-05-deployment.md</code> §5。</li>
     <li class="done"><strong><code>linode-deploy</code> 票 04 完成：備份與還原演練</strong>——<code>pg_dump</code> 每天 01:30（systemd timer，以 <code>phobos</code> 執行），保留最新 14 份（以份數計，連續失敗也不會刪光）。Linode Backups 已有 1 份，每日時段改為台灣 02:00–04:00、週備份星期日，排在 dump 之後，讓機器快照包含當天 dump（等於異地備份）。<strong>還原演練</strong>：最新 dump 還原到空的演練庫，13 張表的筆數與內容雜湊、4 個序號全部一致，演練完刪庫。runbook 寫入三條復原路徑（Linode Backups／<code>pg_dump</code>／從零重建）；其中整機還原與 <code>--clean</code> 覆蓋既有庫<strong>未演練</strong>，已標註。root 步驟收在 <code>deploy/install-backup-timer.sh</code>。見 <code>spec/spec-05-deployment.md</code> §4。</li>
     </ul>
-    <h3 id="sec-1-2">2026-12-09</h3>
+    <h3 id="sec-1-3">2026-12-09</h3>
     <ul class="todo">
     <li class="done"><strong>部署決策（batu）：區域 <code>jp-tyo-3</code>（Tokyo 3）、OS <code>linode/ubuntu26.04</code></strong>；網域由 batu 之後自行申請，屆時再把 DNS 指向 VM、修改 Caddy 站名。<code>plan/linode-cli-2026-12-09.md</code> §8 除了 token scope 以外都已拍板。</li>
     <li class="done"><strong>部署決策兩項（batu）</strong>：① <strong>DB 自架（C2）</strong>，與 Web、ETL 同一台 Linode VM，月費 US$14.5；不用 Managed DB（US$16／月）。② <strong>先不買網域</strong>——網站定位是作品集（放在履歷上），先用 <strong>IP ＋ HTTPS</strong>（Let&#x27;s Encrypt IP 憑證，2026-01-15 起正式提供）上線，正式寫進履歷前再買網域。實測確認 DB 唯一獨有的資料是 <strong>manual event #6153</strong>（statsapi 261 筆／manual 1 筆），其餘可由 migration ＋ seed ＋ ETL 重建。已更新 <code>plan/linode-cli-2026-12-09.md</code> §8 與 <code>adr/decisions.md</code> §2。</li>
@@ -195,7 +199,7 @@
     <ul class="todo">
     <li class="done"><strong>ETL 快取不再無限成長</strong>（2026-12-09，batu 選方案 1）——<code>FileCache</code> 的 6 小時 TTL 原本只在讀取時判斷、過期檔從不刪除，本機已累積 135 MB／1084 檔且全部過期。新增 <code>FileCache.prune()</code>（含當機殘留的 <code>.json.tmp</code>；TTL 為負則不刪），<code>etl.sync</code> 每批收尾呼叫，清理失敗只記 warning。pytest +4，etl 全 162 綠；VM 實測過期檔被刪、批次 success。本機的 135 MB 會在下次跑批次時清掉。</li>
     </ul>
-    <h3 id="sec-1-3">2026-12-08</h3>
+    <h3 id="sec-1-4">2026-12-08</h3>
     <ul class="todo">
     <li class="done"><strong>執行 ETL <code>morning</code>＋<code>evening</code> 全量同步（<code>sync_run #436</code>／<code>#437</code>，皆 <code>success</code>）</strong>——距上次批次（#435，10-20）七週，補到休賽季。
     <ul>
@@ -214,7 +218,7 @@
     <li>warning 與既往同模式（<code>season_stats</code> 丟 5579／6038、<code>transactions</code> 16 個 team ref 設 NULL，較上次多 1 個）；<code>raw_retention</code> 刪 260 筆過期 payload。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-4">2026-10-20</h3>
+    <h3 id="sec-1-5">2026-10-20</h3>
     <ul class="todo">
     <li class="done"><strong>執行 ETL <code>morning</code>＋<code>evening</code> 全量同步（<code>sync_run #434</code>／<code>#435</code>，皆 <code>success</code>）</strong>——距上次批次（#433，08-13）兩個月，所有球員狀態與數據更新到今天。
     <ul>
@@ -225,7 +229,7 @@
     <li>warning 與既往同模式（<code>season_stats</code> 丟 5579／6038、<code>transactions</code> 15 個 team ref 設 NULL）；<code>raw_retention</code> 刪 198 筆過期 payload。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-5">2026-08-13</h3>
+    <h3 id="sec-1-6">2026-08-13</h3>
     <ul class="todo">
     <li class="done"><strong>UI 拉皮票 01 完成——<code>/players</code> 換上雜誌風名冊，全站設計地基一併落地</strong>（票 <code>.scratch/ui-reskin-v2/issues/01-roster-with-design-foundation.md</code>，切片整合分支 <code>feat/ui-reskin-v2</code>）。
     <ul>
@@ -331,7 +335,7 @@
     <li><code>pnpm build</code> 綠（33 頁）、<code>pnpm typecheck</code> 綠、<code>pnpm test</code> <strong>32 檔 / 181 測試</strong>全綠（移除 1 則、補回 1 則，總數不變）。</li>
     </ol></li>
     </ul>
-    <h3 id="sec-1-6">2026-08-10</h3>
+    <h3 id="sec-1-7">2026-08-10</h3>
     <ul class="todo">
     <li class="done"><strong><code>il-health-projection/01</code> 完成——傷兵狀態有可靠出口</strong>（票 <code>.scratch/il-health-projection/issues/01-bare-activation-and-health-reset.md</code>）。修正兩個獨立來源的長期錯誤：
     <ul>
@@ -342,7 +346,7 @@
     <li>文件同步 spec-01 B.3／C.3 與 spec-03 §9 的 12 組 <code>(typeCode, typeDesc)</code> 實測表；ETL 相關 39 tests、Node 相關 27 tests、typecheck 均綠。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-7">2026-08-07</h3>
+    <h3 id="sec-1-8">2026-08-07</h3>
     <ul class="todo">
     <li class="done"><strong><code>team-names-zh/01</code> 完成——球隊名終於是中文</strong>（票 <code>.scratch/team-names-zh/issues/01-team-names-in-chinese.md</code>）。<code>teams</code> 231 筆 <code>name_zh</code> 原本<strong>全是 NULL</strong>，中文站上球隊名一律英文。
     <ul>
@@ -361,7 +365,7 @@
     <li><strong>waiver claim</strong> → 新增 enum <code>waiver_claim</code>（migration <code>0004_clammy_inhumans.sql</code>）。這題原本被歸為「分類美感」，實測後發現是投影 bug：<code>other</code> no-op ＋ <code>dfa</code> 保留原隊 ⇒ 鄭宗哲 2026 冬天連四次 claim 都把 DFA 記在<strong>前一支</strong>球隊頭上。落地：typeCode <code>CLW</code>／typeDesc <code>Claimed Off Waivers</code> 對照、<code>_ROSTER_TYPES</code> 納入、標籤「讓渡挑選」、<code>waiver.mdx</code> 掛 <code>roster_event_types</code> 讓名詞頁自動有實例回連。重跑 transactions（<code>sync_run #426</code>）後 5 筆既有事件已重新歸類，五名球員的投影結果不變（後續事件本就蓋掉了錯誤），驗證這是<strong>歷史正確性</strong>與<strong>未來正確性</strong>的修正。ETL 151 passed、vitest 140 passed、typecheck 綠。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-8">2026-08-06</h3>
+    <h3 id="sec-1-9">2026-08-06</h3>
     <ul class="todo">
     <li class="done"><strong><code>sync-runs-test-isolation/02</code> 完成——Python ETL 測試不再寫開發 DB</strong>（票 <code>.scratch/sync-runs-test-isolation/issues/02-python-etl-tests-still-write-to-dev-db.md</code>，分支 <code>fix/etl-test-db-isolation</code>）。
     <ul>
@@ -402,7 +406,7 @@
     <li><strong>同日驗收後續修正兩項</strong>：① <strong>失敗的 source 不再丟掉 warning</strong>——原本 collector 開在 <code>try</code> 內，走 except 分支就取不到，上游重試那幾筆（最能解釋失敗原因的線索）會消失；改成 collector 開在 <code>try</code> 外，失敗的 <code>SourceResult</code> 一併帶上已回報的 warning，spec-03 §7 補記此語意。② 驗收時補做<strong>真 jsonb round-trip</strong>（單測全走 FakeStore，沒人驗過真的寫得進 <code>sync_runs.detail</code>）：在 <code>phobos_test</code> 跑帶 warning 的批次，<code>detail.sources_warnings</code> 原樣存回、<code>None</code> 正常、status 仍是 <code>success</code>。ETL suite 138 passed。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-9">2026-08-03</h3>
+    <h3 id="sec-1-10">2026-08-03</h3>
     <ul class="todo">
     <li class="done"><strong><code>sync-runs-test-isolation/01</code> 完成——測試改連獨立 DB，批次歷史從此留得住</strong>（票 <code>.scratch/sync-runs-test-isolation/issues/01</code>，commit <code>43ed9f2</code>）。
     <ul>
@@ -490,11 +494,11 @@
     <ul class="todo">
     <li class="done"><strong>順修 <code>lib/services/home.ts</code> 的 dead import</strong>：票 01 移掉 8 處 join 後 <code>games</code> 已無使用處，但 <code>pnpm typecheck</code> 沒開 <code>noUnusedLocals</code> 所以擋不下來。已移除。</li>
     </ul>
-    <h3 id="sec-1-10">2026-07-30</h3>
+    <h3 id="sec-1-11">2026-07-30</h3>
     <ul class="todo">
     <li class="done"><strong>執行 ETL <code>morning</code> 同步批次</strong>（2026-07-30）：<code>sync_run #383 → success</code>，約 2 分鐘。變化：<code>games</code> 2691→2877（<strong>+186，其中僅 8 筆對應實際出賽</strong>——印證 <code>games-role-split</code> 票 02 的殘留成長速率比原估更快，929→1107）、<code>raw_payloads</code> 256→339（<strong>日增 83 筆</strong>，印證 <code>raw-payloads-retention</code> 的緊迫性）、逐場 +8、<code>transaction_events</code> +1、<code>season_pitching_stats</code> +1。近況句全部重算出真值（林昱珉升級為 <code>single_game</code>「上一場優質先發」）。兩個 WARNING 皆既有 sanitize 規則正常運作（<code>season_stats</code> 丟 2 支非納入 sportId 球隊、<code>transactions</code> 15 個 team ref 設 NULL），與 07-29 同模式。</li>
     </ul>
-    <h3 id="sec-1-11">2026-07-29</h3>
+    <h3 id="sec-1-12">2026-07-29</h3>
     <ul class="todo">
     <li class="done"><strong>DB 現況快照工具 <code>scripts/db/snapshot.py</code></strong>（零依賴 Python 3 + <code>psql</code>，比照 <code>build_docs.py</code> 的路線）。把 12 張表的欄位表、筆數、示範資料、enum、索引寫進 <code>admin_private/current_table.md</code>（新增 <code>admin_private/</code> 到 <code>.gitignore</code>——內含實際資料，不進版控）。
     <ul>
@@ -505,7 +509,7 @@
     </ul></li>
     <li class="done">執行 ETL <code>manual</code> 同步批次：<code>sync_run #382 → success</code>。transactions 有 15 個不屬於納入 sportId 的 team ref，依既有 sanitize 規則設為 <code>NULL</code>，未影響批次完成。</li>
     </ul>
-    <h3 id="sec-1-12">2026-07-28</h3>
+    <h3 id="sec-1-13">2026-07-28</h3>
     <ul class="todo">
     <li class="done"><strong>首頁 polish 票 <code>homepage-digest/05</code> 完成——digest 錨定改 wall-clock + 即將出賽效率</strong>（<code>.scratch/homepage-digest/issues/05</code>，分支 <code>feat/homepage-digest-05</code>；接 homepage slice code-review 兩項低嚴重度觀察）。皆為首頁 service 內部修正，<code>/api/home</code> 對外 Zod 合約不變：
     <ul>
@@ -563,7 +567,7 @@
     <li><strong>未跑正式 <code>/code-review</code></strong>（使用者觸發、計費，我無法代跑）；以逐檔自審＋全測試＋真連線把關代之。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-13">2026-07-27</h3>
+    <h3 id="sec-1-14">2026-07-27</h3>
     <ul class="todo">
     <li class="done"><strong>修正下放小聯盟球員顯示錯隊 — 新增 <code>assign</code> 事件型別 + B.3 投影規則</strong>（2026-07-27，票 <code>.scratch/projection-assign-fix/issues/01</code>）。小聯盟「assigned to [隊]」異動（typeCode ASG）原被歸 <code>other</code>、投影不動隊，導致被下放者卡在上一個 MLB 事件。作法：(1) Drizzle enum 加 <code>assign</code>（migration <code>0002_aberrant_doorman.sql</code>，<code>ADD VALUE &#x27;assign&#x27; BEFORE &#x27;il_on&#x27;</code>）；(2) 分類以 <strong>description 的「assigned to」片語</strong> 判定（非 typeDesc-前綴 haystack——避免「Assigned 」+「To…」如 Toledo 誤命中），與 invited-non-roster（春訓邀請、to_team 常為 MLB，不設 rostered）、rehab（「assignment to」）、國家隊 activate（SC）區分；(3) 投影 <code>assign</code>→rostered 取 to_team 隊/層級，<strong>to_team 無法解析（冬季/秋季聯盟、alt-site）→ no-op 不清隊</strong>，最後一筆可解析者勝。重投影後費爾柴德(656413)→Tacoma(529/3A)、林昱珉(801179)→Reno(2310/3A) 修正，evening 對帳對這兩位不再告警。測試 etl 122／node 41／typecheck 綠。spec-01 B.3/C.3 早前已更新。</li>
     <li class="done"><strong>spec-03 ETL slice 併回 <code>main</code>（merge <code>3aa1a08</code>, <code>--no-ff</code>）＋維運收尾</strong>（2026-07-27，batu）。review 通過（pytest 118／node 41／typecheck 綠；<code>game_*_lines</code> 1513/269、近況全轉真值、<code>/players</code> 點亮）後合併，遠端分支 <code>feat/spec-03-etl-skeleton</code> 已刪。收尾兩件：
@@ -668,7 +672,7 @@
     <li>收尾：<code>.gitignore</code> 補 Python 段；<code>docs/spec/spec-03</code> §9 的 transactions typeDesc／小聯盟 boxscore 兩個 open item 留給票 03/04 實作時實測回填。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-14">2026-07-24</h3>
+    <h3 id="sec-1-15">2026-07-24</h3>
     <ul class="todo">
     <li class="done"><strong>frontend-shell-and-roster slice（spec-02 切片 1+2）全 4 票完成</strong>（<code>.scratch/frontend-shell-and-roster/issues/</code>）。Next 端已與資料層同 repo 共存，<code>/players</code> 可在瀏覽器看到白名單 5 人：
     <ul>
@@ -679,7 +683,7 @@
     <li>全測 37 綠；<code>vitest.config</code> 加 <code>fileParallelism:false</code>（共用 Postgres 序列化）與 <code>@</code> alias。ETL 未跑 → 目前所有球員 <code>team=null</code>／狀態同步中，待 spec-03 slice 供 <code>player_current_status</code>/<code>player_recent_form</code> 後自動生效。</li>
     </ul></li>
     </ul>
-    <h3 id="sec-1-15">2026-07-23</h3>
+    <h3 id="sec-1-16">2026-07-23</h3>
     <ul class="todo">
     <li class="done"><strong>票 01（bootstrap 資料層骨架）實作完成</strong>（<code>.scratch/curated-schema-and-seed/issues/01</code>）：pnpm+TS+Drizzle+drizzle-kit+vitest 骨架、<code>docker-compose.yml</code>（Postgres 16）、<code>lib/db</code>（client+空 schema barrel）、<code>scripts/db/migrate.ts</code>、連線 smoke test 通過、<code>db:migrate</code> 對全新 DB 乾淨 no-op、README 啟動步驟。本機無 Docker→smoke test 走 homebrew pg（連線字串與 docker 共用）；pnpm 11 build 核准移至 <code>pnpm-workspace.yaml</code></li>
     <li class="done"><strong>票 02（curated schema + 首版 migration）實作完成</strong>：spec-01 §C 全 12 表 + 11 enum 以 Drizzle 定義（<code>lib/db/schema/</code> 分 6 檔）、20 FK、複合主鍵、只存不可推導比率；<code>drizzle/0000_*.sql</code> 對全新 DB 乾淨套用；schema introspection 測試 6 案例全綠（TDD：先 red 後 green，斷言取自 spec）</li>
@@ -706,7 +710,7 @@
     <li class="done"><strong>小 grilling：進階數據來源應變定案</strong>（requirements §9.1 決策樹）——①先實測 StatsAPI <code>stats=sabermetrics</code>（命中全解）；②未命中預案：打者頭號欄<strong>遞補鏈 wRC+→xwOBA→wOBA</strong>（退至 wOBA 清單縮 6）、<strong>WAR 移除不補</strong>、口袋替補換血（K-BB%/xERA/WHIP，原 xFIP/SIERA 同為 403 系）；③名詞頁不連動：wRC+/WAR 照寫當純知識、xwOBA 進清單時名詞頁先行。spec-01（xwoba 預留欄）/spec-03（實測任務規格）/spec-04（連動注記）同步修訂</li>
     <li class="done"><strong>實測 <code>stats=sabermetrics</code> → 命中，預案封存</strong>：hitting 供 <code>woba/wRc/wRcPlus/war</code>、pitching 供 <code>fip/fipMinus/xfip/war/eraMinus</code>；<strong>僅 MLB 層級</strong>（三位台灣球員 2025 AAA 對照：season 有 split、sabermetrics 回空）；2020~ 可回查；抽樣 Judge 2024 與 FanGraphs 同量級（MLB 官方自算版本）。→ 維持進階清單、口袋 xFIP 復活（SIERA 仍除名）；requirements §7.3/§9.1、adr §6.4、spec-01 C.7/§F、spec-03 §3/§9 收斂為定案版</li>
     </ul>
-    <h3 id="sec-1-16">2026-07-22</h3>
+    <h3 id="sec-1-17">2026-07-22</h3>
     <ul class="todo">
     <li class="done"><code>scripts/build_docs.py</code> 加上<strong>側邊欄目錄（TOC）</strong>：自動從 <code>##</code>/<code>###</code> 標題產生 sticky 左側導覽，可快速前往章節
     <ul>
@@ -732,7 +736,7 @@
     <li class="done">開 <strong>spec-02（頁面/路由 IA + 對外 API 合約）初稿</strong>：路由/sitemap、5 頁規格（顯示/資料源/渲染）、<code>/api/*</code> endpoint + 代表性 Zod 回傳形狀、時區/OG/ISR 橫向處理；6 項 open items（URL slug、revalidation 觸發、動態 OG、逐場 N…）</li>
     <li class="done">開 <strong>spec-03（ETL / 資料同步管線）初稿</strong>：管線總覽、來源→表對照、pybaseball/StatsAPI 各模組、一天兩次排程（早/晚班）、upsert 原則、<strong>近況一句話生成規則</strong>、時區存 UTC、錯誤處理；6 項 open items（排程時刻、roster 推導、生涯基準…）</li>
     </ul>
-    <h3 id="sec-1-17">2026-07-21</h3>
+    <h3 id="sec-1-18">2026-07-21</h3>
     <ul class="todo">
     <li class="done">比對兩份規劃文件（<code>plan/棒球網站技術選型討論.md</code> vs <code>plan/baseball-tracker-plan.md</code>），整理相同 / 不同之處</li>
     <li class="done">收斂三項分歧決策：
@@ -775,14 +779,14 @@
     <li>三項都通過 → <strong>票 03 結案</strong>（勾驗收、Status 改 done、上面鏈條標 ✅）</li>
     </ul></li>
     <li class=""><strong>2026-12-16 前確認 IP 憑證至少自動續期過一次</strong>（首張效期 12-09～12-16）：<code>echo | openssl s_client -connect &lt;IP&gt;:443 2&gt;/dev/null | openssl x509 -noout -dates</code>，<code>notBefore</code> 晚於 12-09 即已續期</li>
-    <li>不急：linode-cli token 改為有期限、範圍較小（<code>plan/linode-cli-2026-12-09.md</code> §8）；本機想補齊 45 筆逐場的主客場／對手欄位可重跑 <code>uv run etl backfill</code>；票 06 等 batu 買網域。</li>
+    <li>不急：linode-cli token 改為有期限、範圍較小（<code>plan/linode-cli-2026-12-09.md</code> §8）；本機想補齊 45 筆逐場的主客場／對手欄位可重跑 <code>uv run etl backfill</code>；票 06 已於 2026-12-11 完成。</li>
     <li>日常操作：更新網站 <code>ssh phobos@&lt;IP&gt; &#x27;bash ~/phobos/deploy/deploy.sh&#x27;</code>（§5）；需要 sudo 的步驟一律由 batu 在外部終端機輸入密碼。</li>
     </ul></li>
     </ul>
     <ul class="todo">
     <li class=""><strong><code>linode-deploy</code>（6 票，<code>.scratch/linode-deploy/issues/</code>）——部署到 Linode</strong>。依據 <code>plan/linode-cli-2026-12-09.md</code>。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：<code>linode-cli configure</code> 是互動式指令，在 Claude Code 用 <code>!</code> 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
     <ul>
-    <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料（2026-12-09 完成）→ <strong>03</strong> ETL 排程（2026-12-09 設定完成，等觀察）／✅ <strong>04</strong> 備份與還原演練（2026-12-10 完成）／✅ <strong>05</strong> 一鍵更新部署（2026-12-10 完成）→ <strong>06</strong> 換上正式網域（blocked：等 batu 買網域，暫不實作）。</li>
+    <li>✅ <strong>01</strong> 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ <strong>02</strong> 網站以 <code>https://&lt;IP&gt;</code> 上線並顯示真實資料（2026-12-09 完成）→ <strong>03</strong> ETL 排程（2026-12-09 設定完成，等觀察）／✅ <strong>04</strong> 備份與還原演練（2026-12-10 完成）／✅ <strong>05</strong> 一鍵更新部署（2026-12-10 完成）→ ✅ <strong>06</strong> 換上正式網域（2026-12-11 完成，<code>abbc-space.tw</code>）。</li>
     <li><strong>拆票決策（2026-12-09，batu）</strong>：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；<strong>SSH 對所有來源開放</strong>，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 <code>PerSourcePenalties</code>、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；<strong>sudo 要輸入密碼</strong>，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。</li>
     <li><strong>repo 是公開的</strong>（<code>crazyma/Phobos</code>）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。</li>
     <li>✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；<code>~/.ssh/id_ed25519</code> 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（<code>plan/linode-cli-2026-12-09.md</code> §8，不急）。</li>

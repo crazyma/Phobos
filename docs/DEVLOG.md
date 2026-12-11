@@ -7,6 +7,10 @@
 
 ## ✅ 已完成
 
+### 2026-12-11
+
+- [x] **`linode-deploy` 票 06 完成：換上正式網域 `abbc-space.tw`**——網域於 TWNIC 註冊商（Gandi，`.tw` 個人可註冊、年費 NT$744）購買，DNS 託管在 Cloudflare（免費方案，灰雲／DNS only，未開橘雲）。A `@`／`www` 與 AAAA `@` 指向 VM。Caddy 站名改為 `abbc-space.tw`（`www` 永久導向主站），Let's Encrypt 憑證已簽發（有效至 2027-03-11）。`NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`，一鍵部署至 `0e61f32`；首頁 `og:url`、sitemap、robots 皆已指向網域、無殘留 IP。**未開橘雲**：待辦為視需要再評估（需 SSL 模式 Full (strict) 並重測，避免重新導向迴圈）。**不寫進 repo 的資訊**（IP、帳號、nameserver 憑證）皆未記錄。
+
 ### 2026-12-10
 
 - [x] **`linode-deploy` 票 05 完成：一鍵更新部署**——從 Mac 執行 `ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`：匯出新 release → 依 lockfile 安裝 → migration → build → 原子切換 `~/current` → 免密碼重啟網站 → 以 `<meta name="phobos-build">` 確認新 sha 在服務（否則自動切回）；另有 `rollback`。**故意 build 失敗**實測：rc=1、部署期間 15 次探測全 200、線上未切換。sudoers **只**開放 `/usr/bin/systemctl restart phobos-web.service`，其他 sudo 實測皆要求密碼。網站新增 `phobos-build` meta（`getBuildSha`，vitest +2，全 183 綠）。網站與 ETL 的執行目錄改為 `~/current`。見 `spec/spec-05-deployment.md` §5。
@@ -453,11 +457,11 @@
     - [ ] 網站在 30 分鐘內反映新資料：頁尾「資料更新於」變成當天的批次時間
     - 三項都通過 → **票 03 結案**（勾驗收、Status 改 done、上面鏈條標 ✅）
   - [ ] **2026-12-16 前確認 IP 憑證至少自動續期過一次**（首張效期 12-09～12-16）：`echo | openssl s_client -connect <IP>:443 2>/dev/null | openssl x509 -noout -dates`，`notBefore` 晚於 12-09 即已續期
-  - 不急：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8）；本機想補齊 45 筆逐場的主客場／對手欄位可重跑 `uv run etl backfill`；票 06 等 batu 買網域。
+  - 不急：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8）；本機想補齊 45 筆逐場的主客場／對手欄位可重跑 `uv run etl backfill`；票 06 已於 2026-12-11 完成。
   - 日常操作：更新網站 `ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`（§5）；需要 sudo 的步驟一律由 batu 在外部終端機輸入密碼。
 
 - [ ] **`linode-deploy`（6 票，`.scratch/linode-deploy/issues/`）——部署到 Linode**。依據 `plan/linode-cli-2026-12-09.md`。linode-cli 已安裝並登入（2026-12-09，v5.70.0）。注意：`linode-cli configure` 是互動式指令，在 Claude Code 用 `!` 執行會因讀不到輸入（EOF）而失敗，要到外部終端機執行。
-  - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ **02** 網站以 `https://<IP>` 上線並顯示真實資料（2026-12-09 完成）→ **03** ETL 排程（2026-12-09 設定完成，等觀察）／✅ **04** 備份與還原演練（2026-12-10 完成）／✅ **05** 一鍵更新部署（2026-12-10 完成）→ **06** 換上正式網域（blocked：等 batu 買網域，暫不實作）。
+  - ✅ **01** 開一台能登入、已加固的 VM（2026-12-09 完成）→ ✅ **02** 網站以 `https://<IP>` 上線並顯示真實資料（2026-12-09 完成）→ **03** ETL 排程（2026-12-09 設定完成，等觀察）／✅ **04** 備份與還原演練（2026-12-10 完成）／✅ **05** 一鍵更新部署（2026-12-10 完成）→ ✅ **06** 換上正式網域（2026-12-11 完成，`abbc-space.tw`）。
   - **拆票決策（2026-12-09，batu）**：02 不拆（資料就緒與網站上線分開的話，兩者都無法單獨驗證）；**SSH 對所有來源開放**，防護靠只收金鑰、禁止 root 登入、OpenSSH 內建的 `PerSourcePenalties`、自動安全更新（04:00 自動重開），不限制來源 IP（家用 IP 會變；被鎖在外面時用 Lish 救）；**sudo 要輸入密碼**，只有 05 的「重啟網站服務」開放為免密碼；06 先開票、暫不實作。
   - **repo 是公開的**（`crazyma/Phobos`）⇒ IP、密碼、token 一律不進 repo（包括 DEVLOG 和 runbook），改用佔位符；VM 可以直接用 HTTPS clone。
   - ✅ 帳號安全（2026-12-09 確認）：Linode 以 Google 帳號登入（第三方登入時 Linode 自身 2FA 會關閉），Google 帳號已開啟兩步驟驗證；`~/.ssh/id_ed25519` 有 passphrase。仍待決：linode-cli token 改為有期限、範圍較小（`plan/linode-cli-2026-12-09.md` §8，不急）。
