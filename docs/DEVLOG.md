@@ -9,7 +9,7 @@
 
 ### 2026-12-11
 
-- [x] **`linode-deploy` 票 06 完成：換上正式網域 `abbc-space.tw`**——網域於 TWNIC 註冊商（Gandi，`.tw` 個人可註冊、年費 NT$744）購買，DNS 託管在 Cloudflare（免費方案，灰雲／DNS only，未開橘雲）。A `@`／`www` 與 AAAA `@` 指向 VM。Caddy 站名改為 `abbc-space.tw`（`www` 永久導向主站），Let's Encrypt 憑證已簽發（有效至 2027-03-11）。`NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`，一鍵部署至 `0e61f32`；首頁 `og:url`、sitemap、robots 皆已指向網域、無殘留 IP。**未開橘雲**：待辦為視需要再評估（需 SSL 模式 Full (strict) 並重測，避免重新導向迴圈）。**不寫進 repo 的資訊**（IP、帳號、nameserver 憑證）皆未記錄。
+- [x] **`linode-deploy` 票 06 完成：換上正式網域 `abbc-space.tw`**——網域於 TWNIC 註冊商（Gandi，`.tw` 個人可註冊、年費 NT$744）購買，DNS 託管在 Cloudflare（免費方案，灰雲／DNS only，未開橘雲）。A `@`／`www` 與 AAAA `@` 指向 VM。Caddy 站名改為 `abbc-space.tw`（`www` 永久導向主站），Let's Encrypt 憑證已簽發（有效至 2027-03-11）。`NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`，一鍵部署至 `0e61f32`；首頁 `og:url`、sitemap、robots 皆已指向網域、無殘留 IP。**未開橘雲**：待辦為視需要再評估（需 SSL 模式 Full (strict) 並重測，避免重新導向迴圈）。網域 Auto-renew 已於 Gandi 後台開啟（2027-12-11 到期前自動續約）。**不寫進 repo 的資訊**（IP、帳號、nameserver 憑證）皆未記錄。
 
 ### 2026-12-10
 
