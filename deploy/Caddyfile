@@ -17,8 +17,10 @@ __SITE_DOMAIN__ {
 	}
 
 	# 根目錄暫時導到 /phobos（302，因為只是過渡）；根站專案上線後，把這段換成它的 reverse_proxy 或靜態檔。
+	# 注意要寫成 `redir * /phobos 302`：`redir` 的第一個參數若以 / 開頭會被當成路徑匹配器，
+	# `redir /phobos 302` 會變成「只在路徑為 /phobos 時導向到 302」，`/` 反而回空的 200。
 	handle / {
-		redir /phobos 302
+		redir * /phobos 302
 	}
 
 	handle {
