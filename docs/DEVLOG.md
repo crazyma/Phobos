@@ -450,11 +450,11 @@
 
 ## ▶️ 進行中 / 下一步
 
-- [ ] **網站掛在子路徑：`https://abbc-space.tw/phobos/`（2026-12-11，batu）**——`/` 之後要給另一個專案（另案實作），本專案只負責 `/phobos`。
-  - [ ] 程式：`basePath: "/phobos"`（常數放 `lib/base-path.ts`，next.config 與 `siteUrl()` 共用）；`siteUrl()` 補上前綴（sitemap／robots／OG／canonical 都靠它）；`DEFAULT_SITE_URL` 與 `.env.example` 改為 `https://abbc-space.tw`；`app/seo.test.ts` 補 `/phobos` 斷言
-  - [ ] 部署腳本：`deploy/deploy.sh` 健康檢查改打 `127.0.0.1:3000/phobos`；`deploy/Caddyfile` 與 `host-setup.sh` 改成網域＋子路徑版（repo 版本目前仍是 IP 版，與線上不同步）
-  - [ ] 線上：先 `git pull` 再 `deploy.sh`（腳本本身要先更新）→ batu 以 sudo 套用新 Caddyfile（`/phobos*`→3000、`/robots.txt` 暫轉 phobos、`/` 暫時 302 到 `/phobos`，待根站專案上線後替換）
-  - [ ] 文件：`spec/spec-05-deployment.md` 的網址、Caddy、健康檢查敘述
+- [x] **網站掛在子路徑：`https://abbc-space.tw/phobos/`（2026-12-11，batu；完成 2026-12-11）**——`/` 之後要給另一個專案（另案實作），本專案只負責 `/phobos`。
+  - [x] 程式：`basePath: "/phobos"`（常數放 `lib/base-path.ts`，next.config 與 `siteUrl()` 共用）；`siteUrl()` 補上前綴（sitemap／robots／OG／canonical 都靠它）；`DEFAULT_SITE_URL` 與 `.env.example` 改為 `https://abbc-space.tw`；`app/seo.test.ts` 補 `/phobos` 斷言
+  - [x] 部署腳本：`deploy/deploy.sh` 健康檢查改打 `127.0.0.1:3000/phobos`；`deploy/Caddyfile` 與 `host-setup.sh` 改成網域＋子路徑版（repo 版本目前仍是 IP 版，與線上不同步）
+  - [x] 線上：先 `git pull` 再 `deploy.sh`（腳本本身要先更新）→ batu 以 sudo 套用新 Caddyfile（`/phobos*`→3000、`/robots.txt` 暫轉 phobos、`/` 暫時 302 到 `/phobos`，待根站專案上線後替換；Caddy `redir` 要寫 `redir * /phobos 302`，否則第一個參數被當匹配器）
+  - [x] 文件：`spec/spec-05-deployment.md` 的網址、Caddy、健康檢查敘述
   - 取捨：Next 預設 `trailingSlash: false`，`/phobos/` 會 308 到 `/phobos`；不改成 `true`（會連動全站與 API 網址）。`robots.txt` 必須在網域根目錄才有效，根站專案上線後要由它接手並列出 `/phobos/sitemap.xml`。
 
 - [ ] **下次開工待辦（2026-12-10 寫下）**——部署票只剩觀察項：
