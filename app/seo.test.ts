@@ -48,21 +48,23 @@ describe("SEO metadata routes", () => {
     const urls = entries.map((entry) => entry.url);
 
     expect(urls).toEqual(expect.arrayContaining([
-      expect.stringMatching(/\/$/),
-      expect.stringMatching(/\/players$/),
-      expect.stringMatching(/\/glossary$/),
-      expect.stringMatching(new RegExp(`/players/${TRACKED_ID}$`)),
-      expect.stringMatching(new RegExp(`/players/${ARCHIVED_ID}$`)),
-      expect.stringMatching(/\/glossary\/wrc-plus$/),
+      expect.stringMatching(/\/phobos$/),
+      expect.stringMatching(/\/phobos\/players$/),
+      expect.stringMatching(/\/phobos\/glossary$/),
+      expect.stringMatching(new RegExp(`/phobos/players/${TRACKED_ID}$`)),
+      expect.stringMatching(new RegExp(`/phobos/players/${ARCHIVED_ID}$`)),
+      expect.stringMatching(/\/phobos\/glossary\/wrc-plus$/),
     ]));
+    // 站台掛在 /phobos 子路徑：每個對外網址都要帶前綴，否則會指到網域根目錄（另一個專案）。
     expect(urls.every((url) => url.startsWith("https://"))).toBe(true);
+    expect(urls.every((url) => new URL(url).pathname.startsWith("/phobos"))).toBe(true);
   });
 
   it("allows all crawlers and advertises the absolute sitemap URL", () => {
     const result = robots();
 
     expect(result.rules).toEqual({ userAgent: "*", allow: "/" });
-    expect(result.sitemap).toMatch(/^https:\/\/.*\/sitemap\.xml$/);
+    expect(result.sitemap).toMatch(/^https:\/\/[^/]+\/phobos\/sitemap\.xml$/);
   });
 
   it("builds player share metadata from the current team, recent form, and MLB logo", async () => {
@@ -84,7 +86,7 @@ describe("SEO metadata routes", () => {
     });
     const openGraph = metadata.openGraph as { images?: string[] };
 
-    expect(openGraph.images?.[0]).toMatch(/^https:\/\/.*\/og-default\.png$/);
+    expect(openGraph.images?.[0]).toMatch(/^https:\/\/[^/]+\/phobos\/og-default\.png$/);
   });
 
   it("uses a glossary term's blurb for its share description and exposes a site default", async () => {
@@ -94,6 +96,6 @@ describe("SEO metadata routes", () => {
     const glossaryOpenGraph = glossaryMetadata.openGraph as { description?: string };
 
     expect(glossaryOpenGraph.description).toContain("聯盟平均");
-    expect(siteOpenGraph.images[0]).toMatch(/^https:\/\/.*\/og-default\.png$/);
+    expect(siteOpenGraph.images[0]).toMatch(/^https:\/\/[^/]+\/phobos\/og-default\.png$/);
   });
 });

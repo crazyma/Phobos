@@ -3,12 +3,13 @@
 # 安裝 Caddy 與 systemd 設定。只能跑一次（角色已存在會中止，不會覆蓋密碼）。
 #
 # 用法（batu 在外部終端機執行，會要求輸入 sudo 密碼）：
-#   ssh -t phobos@<IP> 'sudo bash /home/phobos/phobos/deploy/host-setup.sh <IP>'
+#   ssh -t phobos@<IP> 'sudo bash /home/phobos/phobos/deploy/host-setup.sh <網域>'
+# 例：host-setup.sh abbc-space.tw（DNS 要先指到這台 VM，Caddy 才申請得到憑證）
 #
 # 資料庫密碼由本腳本隨機產生，只寫進 VM 上的 .env（權限 600），不輸出、不經過任何人。
 set -euo pipefail
 
-SITE_IP="${1:-}"
+SITE_DOMAIN="${1:-}"
 APP_USER=phobos
 APP_DIR=/home/phobos/phobos
 ENV_FILE="$APP_DIR/.env"
@@ -17,8 +18,8 @@ if [[ $EUID -ne 0 ]]; then
   echo "請以 sudo 執行。" >&2
   exit 1
 fi
-if [[ ! "$SITE_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "用法：host-setup.sh <VM 的公開 IPv4>" >&2
+if [[ ! "$SITE_DOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; then
+  echo "用法：host-setup.sh <網域，例如 abbc-space.tw>" >&2
   exit 1
 fi
 if [[ ! -d "$APP_DIR" ]]; then
@@ -41,14 +42,14 @@ SQL
 umask 077
 cat > "$ENV_FILE" <<ENV
 DATABASE_URL=postgres://phobos_app:${DB_PW}@127.0.0.1:5432/phobos
-NEXT_PUBLIC_SITE_URL=https://${SITE_IP}
+NEXT_PUBLIC_SITE_URL=https://${SITE_DOMAIN}
 ENV
 chown "$APP_USER:$APP_USER" "$ENV_FILE"
 chmod 600 "$ENV_FILE"
 unset DB_PW
 
-# 3) Caddy：反向代理到 127.0.0.1:3000，IP 憑證
-sed "s|__SITE_ADDRESS__|${SITE_IP}|" "$APP_DIR/deploy/Caddyfile" > /etc/caddy/Caddyfile
+# 3) Caddy：/phobos* 反向代理到 127.0.0.1:3000，其餘路由見 deploy/Caddyfile
+sed "s|__SITE_DOMAIN__|${SITE_DOMAIN}|g" "$APP_DIR/deploy/Caddyfile" > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile
 systemctl enable --now caddy
 systemctl reload caddy

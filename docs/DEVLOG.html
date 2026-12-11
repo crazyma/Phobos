@@ -769,6 +769,16 @@
   <section>
     <h2 id="sec-2">▶️ 進行中 / 下一步</h2>
     <ul class="todo">
+    <li class=""><strong>網站掛在子路徑：<code>https://abbc-space.tw/phobos/</code>（2026-12-11，batu）</strong>——<code>/</code> 之後要給另一個專案（另案實作），本專案只負責 <code>/phobos</code>。
+    <ul class="todo">
+    <li class="">程式：<code>basePath: &quot;/phobos&quot;</code>（常數放 <code>lib/base-path.ts</code>，next.config 與 <code>siteUrl()</code> 共用）；<code>siteUrl()</code> 補上前綴（sitemap／robots／OG／canonical 都靠它）；<code>DEFAULT_SITE_URL</code> 與 <code>.env.example</code> 改為 <code>https://abbc-space.tw</code>；<code>app/seo.test.ts</code> 補 <code>/phobos</code> 斷言</li>
+    <li class="">部署腳本：<code>deploy/deploy.sh</code> 健康檢查改打 <code>127.0.0.1:3000/phobos</code>；<code>deploy/Caddyfile</code> 與 <code>host-setup.sh</code> 改成網域＋子路徑版（repo 版本目前仍是 IP 版，與線上不同步）</li>
+    <li class="">線上：先 <code>git pull</code> 再 <code>deploy.sh</code>（腳本本身要先更新）→ batu 以 sudo 套用新 Caddyfile（<code>/phobos*</code>→3000、<code>/robots.txt</code> 暫轉 phobos、<code>/</code> 暫時 302 到 <code>/phobos</code>，待根站專案上線後替換）</li>
+    <li class="">文件：<code>spec/spec-05-deployment.md</code> 的網址、Caddy、健康檢查敘述</li>
+    <li>取捨：Next 預設 <code>trailingSlash: false</code>，<code>/phobos/</code> 會 308 到 <code>/phobos</code>；不改成 <code>true</code>（會連動全站與 API 網址）。<code>robots.txt</code> 必須在網域根目錄才有效，根站專案上線後要由它接手並列出 <code>/phobos/sitemap.xml</code>。</li>
+    </ul></li>
+    </ul>
+    <ul class="todo">
     <li class=""><strong>下次開工待辦（2026-12-10 寫下）</strong>——部署票只剩觀察項：
     <ul class="todo">
     <li class=""><strong>17:30 之後一次確認三件事</strong>（查法見 <code>spec/spec-05-deployment.md</code> §3.3、§4.1）：

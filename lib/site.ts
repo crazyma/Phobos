@@ -1,9 +1,12 @@
+import { BASE_PATH } from "./base-path";
+
 /**
- * Canonical public origin for metadata, sitemap, robots, and share cards.
+ * Canonical public origin (scheme + host only — the `/phobos` path prefix comes
+ * from BASE_PATH) for metadata, sitemap, robots, and share cards.
  * Deployment sets NEXT_PUBLIC_SITE_URL; the fallback keeps local builds and
- * preview environments deterministic until the production domain is supplied.
+ * preview environments deterministic.
  */
-export const DEFAULT_SITE_URL = "https://phobos.tw";
+export const DEFAULT_SITE_URL = "https://abbc-space.tw";
 
 export function getSiteUrl(): URL {
   const configured = process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL;
@@ -14,9 +17,14 @@ export function getSiteUrl(): URL {
   }
 }
 
-/** Turn a site-relative pathname into an absolute canonical URL. */
+/**
+ * Turn a site-relative pathname into an absolute canonical URL, including the
+ * BASE_PATH prefix (`siteUrl("/players/1")` → `https://…/phobos/players/1`;
+ * `siteUrl("/")` → `https://…/phobos`, matching Next's trailingSlash: false).
+ */
 export function siteUrl(pathname = "/"): string {
-  return new URL(pathname, getSiteUrl()).toString();
+  const path = pathname === "/" ? "" : pathname;
+  return new URL(`${BASE_PATH}${path}`, getSiteUrl()).toString();
 }
 
 /**

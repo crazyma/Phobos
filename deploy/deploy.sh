@@ -30,7 +30,8 @@ restart_web() { sudo -n /usr/bin/systemctl restart phobos-web.service; }
 wait_for() {
   local want=$1 html got=""
   for _ in $(seq 1 30); do
-    if html=$(curl -fsS --max-time 5 http://127.0.0.1:3000/ 2>/dev/null); then
+    # 站台掛在 /phobos 子路徑（lib/base-path.ts），`/` 在 Next 會是 404。
+    if html=$(curl -fsS --max-time 5 http://127.0.0.1:3000/phobos 2>/dev/null); then
       got=$(grep -o '<meta name="phobos-build" content="[^"]*"' <<<"$html" | sed 's/.*content="//;s/"$//' || true)
       if [[ -z "$want" || "$got" == "$want" ]]; then return 0; fi
     fi

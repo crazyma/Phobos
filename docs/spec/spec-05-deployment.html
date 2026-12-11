@@ -151,7 +151,7 @@
 </head>
 <body>
 <div class="layout">
-  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li><li><a href="#sec-5"><span class="toc-num">4</span>備份與復原（票 04）</a><ul class="sub"><li><a href="#sec-5-1">4.1 兩層備份</a></li><li><a href="#sec-5-2">4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）</a></li><li><a href="#sec-5-3">4.3 復原路徑 B：<code>pg_dump</code> 還原資料庫（資料被寫壞、誤刪）</a></li><li><a href="#sec-5-4">4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）</a></li><li><a href="#sec-5-5">4.5 還原演練紀錄</a></li></ul></li><li><a href="#sec-6"><span class="toc-num">5</span>更新部署（票 05）</a><ul class="sub"><li><a href="#sec-6-1">5.1 一個指令（從 Mac 執行）</a></li><li><a href="#sec-6-2">5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-6-3">5.3 驗證</a></li></ul></li></ul></nav></details></aside>
+  <aside class="toc"><details class="toc-box" open><summary>目錄</summary><nav><ul><li><a href="#sec-1"><span class="toc-num">0</span>資源清單</a></li><li><a href="#sec-2"><span class="toc-num">1</span>建立 VM 與加固（票 01）</a><ul class="sub"><li><a href="#sec-2-1">1.1 一次性：SSH key 與防火牆</a></li><li><a href="#sec-2-2">1.2 建立 VM</a></li><li><a href="#sec-2-3">1.3 安裝套件與鎖定 sudo</a></li><li><a href="#sec-2-4">1.4 驗證</a></li><li><a href="#sec-2-5">1.5 被鎖在外面時</a></li></ul></li><li><a href="#sec-3"><span class="toc-num">2</span>網站上線（票 02）</a><ul class="sub"><li><a href="#sec-3-1">2.1 程式碼與相依套件（phobos，不需 sudo）</a></li><li><a href="#sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</a></li><li><a href="#sec-3-3">2.3 灌資料（phobos）</a></li><li><a href="#sec-3-4">2.4 build 與啟動</a></li><li><a href="#sec-3-5">2.5 驗證</a></li></ul></li><li><a href="#sec-4"><span class="toc-num">3</span>ETL 排程（票 03）</a><ul class="sub"><li><a href="#sec-4-1">3.1 安裝（batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-4-2">3.2 行為</a></li><li><a href="#sec-4-3">3.3 手動觸發與查紀錄</a></li><li><a href="#sec-4-4">3.4 驗證</a></li></ul></li><li><a href="#sec-5"><span class="toc-num">4</span>備份與復原（票 04）</a><ul class="sub"><li><a href="#sec-5-1">4.1 兩層備份</a></li><li><a href="#sec-5-2">4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）</a></li><li><a href="#sec-5-3">4.3 復原路徑 B：<code>pg_dump</code> 還原資料庫（資料被寫壞、誤刪）</a></li><li><a href="#sec-5-4">4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）</a></li><li><a href="#sec-5-5">4.5 還原演練紀錄</a></li></ul></li><li><a href="#sec-6"><span class="toc-num">5</span>更新部署（票 05）</a><ul class="sub"><li><a href="#sec-6-1">5.1 一個指令（從 Mac 執行）</a></li><li><a href="#sec-6-2">5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）</a></li><li><a href="#sec-6-3">5.3 驗證</a></li></ul></li><li><a href="#sec-7"><span class="toc-num">6</span>網域與子路徑（票 06，2026-12-11）</a><ul class="sub"><li><a href="#sec-7-1">6.1 DNS（Cloudflare，一律 <strong>DNS only／灰雲</strong>）</a></li><li><a href="#sec-7-2">6.2 站台掛在 <code>/phobos</code></a></li><li><a href="#sec-7-3">6.3 Caddy 路由（<code>deploy/Caddyfile</code>）</a></li></ul></li></ul></nav></details></aside>
   <div class="wrap">
 
   <header class="page-head">
@@ -174,7 +174,7 @@
     <tr><td data-label="資源">免密碼 sudo</td><td data-label="識別"><code>/etc/sudoers.d/phobos-web-restart</code></td><td data-label="備註"><strong>只有</strong> <code>/usr/bin/systemctl restart phobos-web.service</code> 一條（參數須完全相同）；其他 sudo 都要密碼</td></tr>
     <tr><td data-label="資源">資料庫</td><td data-label="識別">角色 <code>phobos_app</code>、資料庫 <code>phobos</code></td><td data-label="備註">Postgres 16，只聽 <code>127.0.0.1</code>／<code>::1</code>；密碼由 <code>host-setup.sh</code> 隨機產生，只存在 VM 的 <code>.env</code></td></tr>
     <tr><td data-label="資源">網站服務</td><td data-label="識別"><code>phobos-web.service</code></td><td data-label="備註"><code>next start</code> 聽 <code>127.0.0.1:3000</code>，以 <code>phobos</code> 執行；掛掉自動重啟、開機自動啟動</td></tr>
-    <tr><td data-label="資源">反向代理</td><td data-label="識別">Caddy（<code>/etc/caddy/Caddyfile</code>）</td><td data-label="備註"><code>https://&lt;IP&gt;</code> → <code>127.0.0.1:3000</code>；Let&#x27;s Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS</td></tr>
+    <tr><td data-label="資源">反向代理</td><td data-label="識別">Caddy（<code>/etc/caddy/Caddyfile</code>）</td><td data-label="備註"><code>https://abbc-space.tw/phobos*</code> → <code>127.0.0.1:3000</code>；<code>/</code> 暫時 302 到 <code>/phobos</code>、<code>/robots.txt</code> 暫轉本站、<code>www</code> 永久導向主站；Let&#x27;s Encrypt 網域憑證自動簽發／續期；HTTP 308 轉 HTTPS。路由細節見 §6</td></tr>
     <tr><td data-label="資源">ETL 排程</td><td data-label="識別"><code>phobos-etl-morning.timer</code>（09:00）、<code>phobos-etl-evening.timer</code>（17:30）</td><td data-label="備註">觸發 <code>phobos-etl@.service</code>，見 §3</td></tr>
     <tr><td data-label="資源">DB 備份</td><td data-label="識別"><code>phobos-db-backup.timer</code>（01:30）→ <code>~/backups/phobos-*.dump</code></td><td data-label="備註"><code>pg_dump</code> custom format，保留最新 14 份，目錄權限 700，見 §4</td></tr>
     <tr><td data-label="資源">Linode Backups</td><td data-label="識別">每日時段 <code>W18</code>（UTC 18–20 時＝台灣 02:00–04:00）、週備份星期日</td><td data-label="備註">整機快照，包含當天 01:30 的 dump；US$2.5／月</td></tr>
@@ -258,8 +258,8 @@
     ssh phobos@&lt;IP&gt; &#x27;bash -lc &quot;cd ~/phobos &amp;&amp; pnpm install --frozen-lockfile &amp;&amp; cd etl &amp;&amp; uv sync&quot;&#x27;</code></pre>
     <p>非登入的 ssh 指令讀不到 <code>~/.local/bin</code>，所以用 <code>bash -lc</code> 或寫 <code>~/.local/bin/uv</code> 全路徑。</p>
     <h3 id="sec-3-2">2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）</h3>
-    <pre><code>ssh -t phobos@&lt;IP&gt; &#x27;sudo bash /home/phobos/phobos/deploy/host-setup.sh &lt;IP&gt;&#x27;</code></pre>
-    <p>執行完 Caddy 就會申請 IP 憑證；網站服務已設為開機啟動，但先不啟動。</p>
+    <pre><code>ssh -t phobos@&lt;IP&gt; &#x27;sudo bash /home/phobos/phobos/deploy/host-setup.sh abbc-space.tw&#x27;</code></pre>
+    <p>參數是網域（DNS 要先指到這台 VM，Caddy 才申請得到憑證；§6）。2026-12-09 第一次上線時還沒有網域，當時用的是 IP 版（IP 憑證）；2026-12-11 換成網域。網站服務已設為開機啟動，但先不啟動。</p>
     <h3 id="sec-3-3">2.3 灌資料（phobos）</h3>
     <p>順序有相依：球隊列由 ETL 建立，seed 只補中文隊名，所以 seed 要跑兩次。</p>
     <pre><code>cd ~/phobos &amp;&amp; pnpm db:migrate &amp;&amp; pnpm db:seed      # 第一次 seed：中文隊名 0/30，屬預期
@@ -387,7 +387,9 @@
     <li><strong>migration 在 build 之前跑</strong>：build 失敗時 DB 已是新 schema，所以 migration 要寫成舊版程式也能用（先加、下一版再刪）。<code>rollback</code> 不會倒回 migration。</li>
     <li><strong>ETL</strong>：排程從 <code>~/current/etl</code> 執行，下一個批次自動用新版；執行中的批次繼續用它啟動時的 release（目前與上一版都不會被清掉）。</li>
     <li>每份 release 實際多佔約 60 MB（<code>node_modules</code> 以 hardlink 共用 pnpm store）。</li>
-    <li>查線上版本：<code>curl -s https://&lt;IP&gt;/ | grep -o &#x27;&lt;meta name=&quot;phobos-build&quot;[^&gt;]*&gt;&#x27;</code></li>
+    <li>查線上版本：<code>curl -s https://abbc-space.tw/phobos | grep -o &#x27;&lt;meta name=&quot;phobos-build&quot;[^&gt;]*&gt;&#x27;</code></li>
+    <li><strong>健康檢查打 <code>127.0.0.1:3000/phobos</code></strong>（站台掛在子路徑，<code>/</code> 會是 404；§6）。因此 <code>rollback</code> 切回<strong>子路徑改版之前</strong>的 release 時，舊版服務在 <code>/</code>、檢查會失敗——那個 release 只能手動切換，不要用 <code>rollback</code>。</li>
+    <li>第一次部署子路徑版時，要先 <code>git pull</code> 讓 <code>~/phobos/deploy/deploy.sh</code> 更新，再執行它：<code>ssh phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; git pull -q --ff-only &amp;&amp; bash deploy/deploy.sh&#x27;</code>（舊版腳本會拿 <code>/</code> 當健康檢查，會誤判失敗而自動切回）。</li>
     </ul>
     <h3 id="sec-6-2">5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）</h3>
     <pre><code>ssh -t phobos@&lt;IP&gt; &#x27;cd ~/phobos &amp;&amp; git pull -q &amp;&amp; sudo bash deploy/install-redeploy.sh&#x27;</code></pre>
@@ -404,6 +406,40 @@
     <tr><td data-label="項目">rollback</td><td data-label="結果">切回上一版（<code>~/phobos</code>，無 <code>phobos-build</code>）再切回 <code>00c0a62</code>，皆正常</td></tr>
     </tbody>
     </table>
+  </section>
+  <section>
+    <h2 id="sec-7" data-num="6">網域與子路徑（票 06，2026-12-11）</h2>
+    <p>網域 <code>abbc-space.tw</code>：於 TWNIC 認證註冊商（Gandi）購買，DNS 託管在 Cloudflare（免費方案）。<code>.tw</code> 不能在 Cloudflare Registrar 購買，但 nameserver 可指向 Cloudflare。</p>
+    <h3 id="sec-7-1">6.1 DNS（Cloudflare，一律 <strong>DNS only／灰雲</strong>）</h3>
+    <table>
+    <thead><tr><th>Type</th><th>Name</th><th>內容</th></tr></thead>
+    <tbody>
+    <tr><td data-label="Type">A</td><td data-label="Name"><code>@</code></td><td data-label="內容">VM 的 IPv4</td></tr>
+    <tr><td data-label="Type">A</td><td data-label="Name"><code>www</code></td><td data-label="內容">VM 的 IPv4</td></tr>
+    <tr><td data-label="Type">AAAA</td><td data-label="Name"><code>@</code></td><td data-label="內容">VM 的 IPv6</td></tr>
+    </tbody>
+    </table>
+    <p>不開橘雲（proxy）：流量直達 VM，Caddy 以 HTTP-01 簽發與續期憑證最單純。若日後要開，先把 Cloudflare 的 SSL 模式設為 Full (strict)，並重測有無重新導向迴圈。</p>
+    <h3 id="sec-7-2">6.2 站台掛在 <code>/phobos</code></h3>
+    <p>網域根目錄 <code>/</code> 之後歸另一個專案；本專案只負責 <code>/phobos</code>。</p>
+    <ul>
+    <li><strong>程式</strong>：<code>lib/base-path.ts</code> 的 <code>BASE_PATH = &quot;/phobos&quot;</code> 是單一來源，<code>next.config.ts</code> 的 <code>basePath</code> 與 <code>lib/site.ts</code> 的 <code>siteUrl()</code> 都讀它。Next 會自動替 <code>&lt;Link&gt;</code>、<code>_next</code> 靜態資源、<code>public/</code> 檔案與 API route 加前綴；<strong>手寫的絕對網址一律走 <code>siteUrl()</code></strong>（sitemap、robots、OG、canonical）。</li>
+    <li><strong><code>NEXT_PUBLIC_SITE_URL</code> 只放 origin</strong>（<code>https://abbc-space.tw</code>，不含 <code>/phobos</code>）；前綴由 <code>siteUrl()</code> 補。</li>
+    <li><strong>網址形式</strong>：首頁是 <code>/phobos</code>（Next 預設 <code>trailingSlash: false</code>，<code>/phobos/</code> 會 308 到 <code>/phobos</code>）。不改成 <code>true</code>，因為會連動全站與 API 網址。</li>
+    <li><strong>對外網址</strong>：<code>/phobos</code>、<code>/phobos/players</code>、<code>/phobos/players/&lt;id&gt;</code>、<code>/phobos/glossary/&lt;slug&gt;</code>、<code>/phobos/api/…</code>、<code>/phobos/sitemap.xml</code>、<code>/phobos/robots.txt</code>。</li>
+    </ul>
+    <h3 id="sec-7-3">6.3 Caddy 路由（<code>deploy/Caddyfile</code>）</h3>
+    <table>
+    <thead><tr><th>請求</th><th>行為</th></tr></thead>
+    <tbody>
+    <tr><td data-label="請求"><code>/phobos</code>、<code>/phobos/*</code></td><td data-label="行為">反向代理到 <code>127.0.0.1:3000</code></td></tr>
+    <tr><td data-label="請求"><code>/robots.txt</code></td><td data-label="行為">改寫成 <code>/phobos/robots.txt</code> 並代理（<strong>暫時</strong>：robots 必須在網域根目錄才有效，根站專案上線後改由它提供，並列出 <code>/phobos/sitemap.xml</code>）</td></tr>
+    <tr><td data-label="請求"><code>/</code></td><td data-label="行為">302 到 <code>/phobos</code>（<strong>暫時</strong>，根站專案上線後換成它的 <code>reverse_proxy</code> 或靜態檔）</td></tr>
+    <tr><td data-label="請求">其他路徑</td><td data-label="行為">404</td></tr>
+    <tr><td data-label="請求"><code>www.abbc-space.tw/*</code></td><td data-label="行為">301 到 <code>https://abbc-space.tw/*</code></td></tr>
+    </tbody>
+    </table>
+    <p>套用（batu，輸入 sudo 密碼）：先在 VM 上以 <code>caddy validate</code> 驗證，再 <code>sudo cp</code> 並 <code>sudo systemctl reload caddy</code>。</p>
     <p>_文件位置慣例見 <code>CLAUDE.md</code>；本文屬 <code>spec/</code>（照著能建）。_</p>
   </section>
 

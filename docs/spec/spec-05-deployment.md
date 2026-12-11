@@ -21,7 +21,7 @@
 | 免密碼 sudo | `/etc/sudoers.d/phobos-web-restart` | **只有** `/usr/bin/systemctl restart phobos-web.service` 一條（參數須完全相同）；其他 sudo 都要密碼 |
 | 資料庫 | 角色 `phobos_app`、資料庫 `phobos` | Postgres 16，只聽 `127.0.0.1`／`::1`；密碼由 `host-setup.sh` 隨機產生，只存在 VM 的 `.env` |
 | 網站服務 | `phobos-web.service` | `next start` 聽 `127.0.0.1:3000`，以 `phobos` 執行；掛掉自動重啟、開機自動啟動 |
-| 反向代理 | Caddy（`/etc/caddy/Caddyfile`） | `https://<IP>` → `127.0.0.1:3000`；Let's Encrypt IP 憑證（shortlived，效期約 6 天，自動續期）；HTTP 308 轉 HTTPS |
+| 反向代理 | Caddy（`/etc/caddy/Caddyfile`） | `https://abbc-space.tw/phobos*` → `127.0.0.1:3000`；`/` 暫時 302 到 `/phobos`、`/robots.txt` 暫轉本站、`www` 永久導向主站；Let's Encrypt 網域憑證自動簽發／續期；HTTP 308 轉 HTTPS。路由細節見 §6 |
 | ETL 排程 | `phobos-etl-morning.timer`（09:00）、`phobos-etl-evening.timer`（17:30） | 觸發 `phobos-etl@.service`，見 §3 |
 | DB 備份 | `phobos-db-backup.timer`（01:30）→ `~/backups/phobos-*.dump` | `pg_dump` custom format，保留最新 14 份，目錄權限 700，見 §4 |
 | Linode Backups | 每日時段 `W18`（UTC 18–20 時＝台灣 02:00–04:00）、週備份星期日 | 整機快照，包含當天 01:30 的 dump；US$2.5／月 |
@@ -131,10 +131,10 @@ ssh phobos@<IP> 'bash -lc "cd ~/phobos && pnpm install --frozen-lockfile && cd e
 ### 2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）
 
 ```bash
-ssh -t phobos@<IP> 'sudo bash /home/phobos/phobos/deploy/host-setup.sh <IP>'
+ssh -t phobos@<IP> 'sudo bash /home/phobos/phobos/deploy/host-setup.sh abbc-space.tw'
 ```
 
-執行完 Caddy 就會申請 IP 憑證；網站服務已設為開機啟動，但先不啟動。
+參數是網域（DNS 要先指到這台 VM，Caddy 才申請得到憑證；§6）。2026-12-09 第一次上線時還沒有網域，當時用的是 IP 版（IP 憑證）；2026-12-11 換成網域。網站服務已設為開機啟動，但先不啟動。
 
 ### 2.3 灌資料（phobos）
 
@@ -318,7 +318,9 @@ ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh rollback'     # 切回上一版�
 - **migration 在 build 之前跑**：build 失敗時 DB 已是新 schema，所以 migration 要寫成舊版程式也能用（先加、下一版再刪）。`rollback` 不會倒回 migration。
 - **ETL**：排程從 `~/current/etl` 執行，下一個批次自動用新版；執行中的批次繼續用它啟動時的 release（目前與上一版都不會被清掉）。
 - 每份 release 實際多佔約 60 MB（`node_modules` 以 hardlink 共用 pnpm store）。
-- 查線上版本：`curl -s https://<IP>/ | grep -o '<meta name="phobos-build"[^>]*>'`
+- 查線上版本：`curl -s https://abbc-space.tw/phobos | grep -o '<meta name="phobos-build"[^>]*>'`
+- **健康檢查打 `127.0.0.1:3000/phobos`**（站台掛在子路徑，`/` 會是 404；§6）。因此 `rollback` 切回**子路徑改版之前**的 release 時，舊版服務在 `/`、檢查會失敗——那個 release 只能手動切換，不要用 `rollback`。
+- 第一次部署子路徑版時，要先 `git pull` 讓 `~/phobos/deploy/deploy.sh` 更新，再執行它：`ssh phobos@<IP> 'cd ~/phobos && git pull -q --ff-only && bash deploy/deploy.sh'`（舊版腳本會拿 `/` 當健康檢查，會誤判失敗而自動切回）。
 
 ### 5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）
 
@@ -339,6 +341,41 @@ ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-redep
 | sudo 範圍 | 免密碼只允許 `/usr/bin/systemctl restart phobos-web.service`；`stop`、重啟 caddy、省略 `.service`、啟動 ETL、`sudo true` 全被拒 |
 | ETL | unit 的 WorkingDirectory 為 `~/current/etl`，同指令跑 `manual` 為 success |
 | rollback | 切回上一版（`~/phobos`，無 `phobos-build`）再切回 `00c0a62`，皆正常 |
+
+## 6. 網域與子路徑（票 06，2026-12-11）
+
+網域 `abbc-space.tw`：於 TWNIC 認證註冊商（Gandi）購買，DNS 託管在 Cloudflare（免費方案）。`.tw` 不能在 Cloudflare Registrar 購買，但 nameserver 可指向 Cloudflare。
+
+### 6.1 DNS（Cloudflare，一律 **DNS only／灰雲**）
+
+| Type | Name | 內容 |
+|---|---|---|
+| A | `@` | VM 的 IPv4 |
+| A | `www` | VM 的 IPv4 |
+| AAAA | `@` | VM 的 IPv6 |
+
+不開橘雲（proxy）：流量直達 VM，Caddy 以 HTTP-01 簽發與續期憑證最單純。若日後要開，先把 Cloudflare 的 SSL 模式設為 Full (strict)，並重測有無重新導向迴圈。
+
+### 6.2 站台掛在 `/phobos`
+
+網域根目錄 `/` 之後歸另一個專案；本專案只負責 `/phobos`。
+
+- **程式**：`lib/base-path.ts` 的 `BASE_PATH = "/phobos"` 是單一來源，`next.config.ts` 的 `basePath` 與 `lib/site.ts` 的 `siteUrl()` 都讀它。Next 會自動替 `<Link>`、`_next` 靜態資源、`public/` 檔案與 API route 加前綴；**手寫的絕對網址一律走 `siteUrl()`**（sitemap、robots、OG、canonical）。
+- **`NEXT_PUBLIC_SITE_URL` 只放 origin**（`https://abbc-space.tw`，不含 `/phobos`）；前綴由 `siteUrl()` 補。
+- **網址形式**：首頁是 `/phobos`（Next 預設 `trailingSlash: false`，`/phobos/` 會 308 到 `/phobos`）。不改成 `true`，因為會連動全站與 API 網址。
+- **對外網址**：`/phobos`、`/phobos/players`、`/phobos/players/<id>`、`/phobos/glossary/<slug>`、`/phobos/api/…`、`/phobos/sitemap.xml`、`/phobos/robots.txt`。
+
+### 6.3 Caddy 路由（`deploy/Caddyfile`）
+
+| 請求 | 行為 |
+|---|---|
+| `/phobos`、`/phobos/*` | 反向代理到 `127.0.0.1:3000` |
+| `/robots.txt` | 改寫成 `/phobos/robots.txt` 並代理（**暫時**：robots 必須在網域根目錄才有效，根站專案上線後改由它提供，並列出 `/phobos/sitemap.xml`） |
+| `/` | 302 到 `/phobos`（**暫時**，根站專案上線後換成它的 `reverse_proxy` 或靜態檔） |
+| 其他路徑 | 404 |
+| `www.abbc-space.tw/*` | 301 到 `https://abbc-space.tw/*` |
+
+套用（batu，輸入 sudo 密碼）：先在 VM 上以 `caddy validate` 驗證，再 `sudo cp` 並 `sudo systemctl reload caddy`。
 
 ---
 

@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
+import { BASE_PATH } from "./lib/base-path";
 
 const nextConfig: NextConfig = {
+  // 站台掛在 https://abbc-space.tw/phobos（根目錄屬於另一個專案）。Next 會替 <Link>、
+  // `_next` 靜態資源、public 檔案與 API route 全部加上前綴；手寫的絕對網址要走 `siteUrl()`。
+  basePath: BASE_PATH,
   // Glossary term pages are authored as MDX (spec-04); frontmatter is stripped
   // by remark-frontmatter so the body renders cleanly (the structured data is
   // read separately via gray-matter in lib/glossary).
