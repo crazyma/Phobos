@@ -8,7 +8,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] 早晚兩支排程已由 batu 安裝並啟用
-- [ ] 手動觸發一次批次，執行成功並寫入資料
-- [ ] 排程器列表中能看到兩支排程的下一次執行時間
-- [ ] 鎖檔位於 shared 目錄，同時間不會有兩個批次同時執行
+- [ ] 早晚兩支排程已由 batu 安裝並啟用 — **待 batu 執行**：`ssh -t abbc-deploy@<IP> 'sudo bash /srv/phobos/repo/deploy/install-etl-timers.sh'`
+- [x] 手動觸發一次批次，執行成功並寫入資料（2026-12-14 19:26，`sync_runs #16` manual `success`，`EXIT=0`；以 `abbc-deploy` 直接執行，經 flock）
+- [ ] 排程器列表中能看到兩支排程的下一次執行時間（安裝後才會出現）
+- [x] 鎖檔位於 shared 目錄，同時間不會有兩個批次同時執行（手動執行經 `/srv/phobos/shared/phobos-etl.lock`；unit 檔已指向同一路徑）
+
+**手動執行的觀察**：警告與 DEVLOG 2026-12-08 已知的對帳落差相同（`656413`、`691907`，上游快照落差）；另有 transactions 16 筆隊伍參照不在 teams（非 ingest sportId），被清成 null。兩者都是既有行為，不是新機器造成的。
