@@ -468,6 +468,8 @@
 - [ ] **多專案遷移（2026-12-14 起）**——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 `08-deploy-contract.md` §0、§2 動態。已開票（2026-12-14，`/to-tickets`）：`.scratch/multi-project-migration/issues/01`～`06`，依相依順序；01 與 02 可並行。
   - [x] **P1 — 改成 `/srv/phobos` 結構並部署到新機器 `abbc-web`**（2026-12-14 完成；票 01–04）。`deploy/` 只留專案層；路徑改 `/srv/phobos/…`、帳號 `abbc-deploy`、`EnvironmentFile=/srv/phobos/shared/.env`；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；`deploy.sh` 可部署與回滾，`https://next.abbc-space.tw/phobos` 回 200；spec-05 與本 DEVLOG 已更新。實測見 spec-05 §6。
   - [ ] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
+  - **過渡期規則（W06 切換前）**：兩台機器的 ETL 各寫各的 DB；`etl add-event`（manual event）**只加在舊機器**，加在新機器的會在 W06 被舊機器的 dump 覆蓋。若真的要在新機器加，要在本 DEVLOG 記下並回報。
+  - **WebDevOps W04 回饋（待辦）**：球員頁的球隊列查詢沒有穩定排序鍵，還原後同季各隊順序改變。要補上穩定的排序鍵（例如加上 id 作為次要排序）。
 
 - [ ] **下次開工待辦（2026-12-10 寫下）**——部署票只剩觀察項：
   - [ ] **17:30 之後一次確認三件事**（查法見 `archive/spec/spec-05-deployment.md` §3.3、§4.1）：
