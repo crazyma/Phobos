@@ -573,6 +573,8 @@
 
 ## ❓ 待決問題（原自舊 Spec 01；2026-07-23 spec 重建後盤點）
 
+- [ ] **（2026-12-14 多專案遷移部署浮現）`next/font/google` 在 build 時偶發失敗**：Turbopack 階段抓 Google Fonts 失敗，錯誤為 `next/font/google queries have exactly one entry`，部署在 build 中止（線上不切換）。實測：同一份程式碼第二次部署失敗、第三次成功；VM 上測試 Google Fonts 連線正常，判斷是暫時性抓取失敗。**目前處理**：重跑部署。**待決**：改用本地字型（自架字檔，build 不依賴外部網路），或加重試。影響：部署不穩定、需要人工重跑。參見 `docs/spec/spec-05-deployment.md` §2.2。
+
 - [x] ~~**（2026-08-13 `sync_run #430` 對帳浮現）費爾柴德的投影說「水手・大聯盟」，上游名單說「Tacoma・3A」——`sign` 是不是該區分小聯盟約？**~~ → **已決策（2026-08-13，batu）：治本，開票 `.scratch/sign-minor-league-projection/issues/01-sign-minor-league-contract.md`**（見「進行中／下一步」）。**排除了「等上游補事件」這個選項**——跑完完整的 `morning`＋`evening`（含 transactions 來源）之後 `transaction_events` 仍是 242 筆未變、該球員最新事件仍停在 08-08 ⇒ 上游沒有事件要給我們，確定是我們的規則沒接住。開票時另量出**兩個成因的實際規模**（見票面）：六筆 `sign` 事件 **100% 都是小聯盟約、100% 都投影成 mlb**；38 組同日多事件 **100% 的 `announced_at` 相同**、排序全部退化成 `id`。以下保留原始脈絡：
 
   ```

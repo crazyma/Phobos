@@ -932,6 +932,9 @@
   <section>
     <h2 id="sec-3">❓ 待決問題（原自舊 Spec 01；2026-07-23 spec 重建後盤點）</h2>
     <ul class="todo">
+    <li class=""><strong>（2026-12-14 多專案遷移部署浮現）<code>next/font/google</code> 在 build 時偶發失敗</strong>：Turbopack 階段抓 Google Fonts 失敗，錯誤為 <code>next/font/google queries have exactly one entry</code>，部署在 build 中止（線上不切換）。實測：同一份程式碼第二次部署失敗、第三次成功；VM 上測試 Google Fonts 連線正常，判斷是暫時性抓取失敗。<strong>目前處理</strong>：重跑部署。<strong>待決</strong>：改用本地字型（自架字檔，build 不依賴外部網路），或加重試。影響：部署不穩定、需要人工重跑。參見 <code>docs/spec/spec-05-deployment.md</code> §2.2。</li>
+    </ul>
+    <ul class="todo">
     <li class="done">~~<strong>（2026-08-13 <code>sync_run #430</code> 對帳浮現）費爾柴德的投影說「水手・大聯盟」，上游名單說「Tacoma・3A」——<code>sign</code> 是不是該區分小聯盟約？</strong>~~ → <strong>已決策（2026-08-13，batu）：治本，開票 <code>.scratch/sign-minor-league-projection/issues/01-sign-minor-league-contract.md</code></strong>（見「進行中／下一步」）。<strong>排除了「等上游補事件」這個選項</strong>——跑完完整的 <code>morning</code>＋<code>evening</code>（含 transactions 來源）之後 <code>transaction_events</code> 仍是 242 筆未變、該球員最新事件仍停在 08-08 ⇒ 上游沒有事件要給我們，確定是我們的規則沒接住。開票時另量出<strong>兩個成因的實際規模</strong>（見票面）：六筆 <code>sign</code> 事件 <strong>100% 都是小聯盟約、100% 都投影成 mlb</strong>；38 組同日多事件 <strong>100% 的 <code>announced_at</code> 相同</strong>、排序全部退化成 <code>id</code>。以下保留原始脈絡：</li>
     </ul>
     <pre><code>  reconciliation mismatch: player 656413（史都華·費爾柴德）
