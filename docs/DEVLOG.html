@@ -779,6 +779,13 @@
     </ul></li>
     </ul>
     <ul class="todo">
+    <li class=""><strong>多專案遷移（2026-12-14 起）</strong>——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 <code>08-deploy-contract.md</code> §0、§2 動態。已開票（2026-12-14，<code>/to-tickets</code>）：<code>.scratch/multi-project-migration/issues/01</code>～<code>06</code>，依相依順序；01 與 02 可並行。
+    <ul class="todo">
+    <li class=""><strong>P1 — 改成 <code>/srv/phobos</code> 結構並部署到新機器 <code>abbc-web</code></strong>（Blocked by WebDevOps W03：已就緒）。<code>deploy/</code> 只留專案層；路徑改 <code>/srv/phobos/…</code>、帳號 <code>abbc-deploy</code>、<code>EnvironmentFile=/srv/phobos/shared/.env</code>；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；<code>deploy.sh</code> 可部署與回滾，<code>https://next.abbc-space.tw/phobos</code> 回 200；更新 spec-05 與本 DEVLOG。需要 sudo 的步驟由 batu 執行。</li>
+    <li class=""><strong>P2 — ETL 排程在新機器上執行</strong>（Blocked by WebDevOps W04：資料搬遷）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；<code>systemctl list-timers</code> 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。</li>
+    </ul></li>
+    </ul>
+    <ul class="todo">
     <li class=""><strong>下次開工待辦（2026-12-10 寫下）</strong>——部署票只剩觀察項：
     <ul class="todo">
     <li class=""><strong>17:30 之後一次確認三件事</strong>（查法見 <code>spec/spec-05-deployment.md</code> §3.3、§4.1）：

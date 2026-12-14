@@ -457,6 +457,10 @@
   - [x] 文件：`spec/spec-05-deployment.md` 的網址、Caddy、健康檢查敘述
   - 取捨：Next 預設 `trailingSlash: false`，`/phobos/` 會 308 到 `/phobos`；不改成 `true`（會連動全站與 API 網址）。`robots.txt` 必須在網域根目錄才有效，根站專案上線後要由它接手並列出 `/phobos/sitemap.xml`。
 
+- [ ] **多專案遷移（2026-12-14 起）**——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 `08-deploy-contract.md` §0、§2 動態。已開票（2026-12-14，`/to-tickets`）：`.scratch/multi-project-migration/issues/01`～`06`，依相依順序；01 與 02 可並行。
+  - [ ] **P1 — 改成 `/srv/phobos` 結構並部署到新機器 `abbc-web`**（Blocked by WebDevOps W03：已就緒）。`deploy/` 只留專案層；路徑改 `/srv/phobos/…`、帳號 `abbc-deploy`、`EnvironmentFile=/srv/phobos/shared/.env`；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；`deploy.sh` 可部署與回滾，`https://next.abbc-space.tw/phobos` 回 200；更新 spec-05 與本 DEVLOG。需要 sudo 的步驟由 batu 執行。
+  - [ ] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
+
 - [ ] **下次開工待辦（2026-12-10 寫下）**——部署票只剩觀察項：
   - [ ] **17:30 之後一次確認三件事**（查法見 `spec/spec-05-deployment.md` §3.3、§4.1）：
     - [ ] 01:30 第一次自動備份有產生 dump（`ls -l ~/backups/`、`journalctl -u phobos-db-backup`）
