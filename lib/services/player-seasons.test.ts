@@ -26,6 +26,20 @@ describe("buildSeasons", () => {
     expect(seasons[1].batting[0].isLowLevel).toBe(true); // "a" is low
   });
 
+  it("orders teams within a level by team id, regardless of input order", () => {
+    const rows = [
+      { season: 2024, level: "aaa", team: team(30, "C"), ...bat({ ab: 1 }) },
+      { season: 2024, level: "aaa", team: team(10, "A"), ...bat({ ab: 1 }) },
+      { season: 2024, level: "aaa", team: team(20, "B"), ...bat({ ab: 1 }) },
+    ];
+    const forward = buildSeasons(rows, []);
+    const reversed = buildSeasons([...rows].reverse(), []);
+    const ids = (s: ReturnType<typeof buildSeasons>) =>
+      s[0].batting[0].rows.map((r) => r.team?.id);
+    expect(ids(forward)).toEqual([10, 20, 30]);
+    expect(ids(reversed)).toEqual([10, 20, 30]);
+  });
+
   it("recomputes the level total from summed counting when >1 team", () => {
     const [season] = buildSeasons(
       [

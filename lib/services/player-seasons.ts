@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db as defaultDb } from "../db/client.ts";
@@ -127,7 +127,10 @@ function groupLevels<C, L>(
     byLevel.get(row.level)!.push(row);
   }
   return LEVEL_ORDER.filter((lv) => byLevel.has(lv)).map((level) => {
-    const teamRows = byLevel.get(level)!;
+    // 同一級別內依隊伍 id 排序（無隊伍者放最後），與輸入順序無關。
+    const teamRows = [...byLevel.get(level)!].sort(
+      (a, b) => (a.team?.id ?? Number.MAX_SAFE_INTEGER) - (b.team?.id ?? Number.MAX_SAFE_INTEGER),
+    );
     return {
       level,
       levelLabel: levelLabel(level as (typeof LEVEL_ORDER)[number]) ?? level,
@@ -205,7 +208,8 @@ export async function getPlayerSeasons(id: number, db = defaultDb): Promise<Seas
     .leftJoin(teams, eq(teams.mlbTeamId, b.teamId))
     .leftJoin(parentTeams, eq(parentTeams.mlbTeamId, teams.parentOrgTeamId))
     .where(and(eq(b.playerId, id), gte(b.season, SEASON_FLOOR)))
-    .orderBy(desc(b.season));
+    // 穩定排序鍵：同季同級別的隊伍順序不依賴 DB 回傳順序（W04 還原後曾變動）。
+    .orderBy(desc(b.season), asc(b.teamId));
 
   const pitchingRows = await db
     .select({
@@ -220,7 +224,7 @@ export async function getPlayerSeasons(id: number, db = defaultDb): Promise<Seas
     .leftJoin(teams, eq(teams.mlbTeamId, p.teamId))
     .leftJoin(parentTeams, eq(parentTeams.mlbTeamId, teams.parentOrgTeamId))
     .where(and(eq(p.playerId, id), gte(p.season, SEASON_FLOOR)))
-    .orderBy(desc(p.season));
+    .orderBy(desc(p.season), asc(p.teamId));
 
   const batting: BattingDbRow[] = battingRows.map(
     ({ teamId, teamNameEn, teamNameZh, teamAbbrev, teamLevel, parentNameZh, ...c }) => ({
