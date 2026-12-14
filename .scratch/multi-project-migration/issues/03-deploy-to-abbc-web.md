@@ -13,3 +13,11 @@
 - [ ] `https://next.abbc-space.tw/phobos` 回應 200
 - [ ] 線上版本標記等於目前 HEAD
 - [ ] 網站能讀到環境設定檔中的資料庫設定（資料庫可為空）
+
+**進度（2026-12-14）**
+- 已 push `origin/main` 至 `928986d`（含票 01、02 的改動）。
+- 已在 `abbc-web` 以 `abbc-deploy` clone repo 到 `/srv/phobos/repo`（HEAD `928986d`）。
+- 尚未完成，等 batu 用 sudo 執行兩步（順序不能換）：
+  1. `sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh`（票 01：建 DB 角色與資料庫、產生 `.env`）
+  2. `sudo bash /srv/phobos/repo/deploy/install-web-unit.sh`（安裝並啟用網站服務定義）
+- 之後才能跑 `deploy.sh`（以 `abbc-deploy` 身分，不需 sudo）。沒有 `.env` 時 migration 會失敗，部署會安全中止，不會切換。
