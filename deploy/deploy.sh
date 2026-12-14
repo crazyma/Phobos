@@ -47,7 +47,7 @@ sha_of() { cat "$1/.build-sha" 2>/dev/null || true; }
 
 if [[ "${1:-}" == "rollback" ]]; then
   prev=$(cat "$RELEASES/.previous" 2>/dev/null || true)
-  if [[ -z "$prev" || ! -d "$prev" ]]; then
+  if [[ -z "$prev" || "$prev" != "$RELEASES"/* || ! -d "$prev" ]]; then
     echo "沒有可切回的上一版（$RELEASES/.previous 為空或目錄已不存在）。" >&2
     exit 1
   fi
@@ -65,7 +65,9 @@ ref=${1:-origin/main}
 log "取得最新程式碼"
 git -C "$SRC" fetch -q origin
 sha=$(git -C "$SRC" rev-parse --short=7 "$ref^{commit}")
-prev=$(readlink -f "$CURRENT" 2>/dev/null || true)   # 第一次部署時沒有 current，prev 為空
+# 第一次部署時 current 還不是 symlink，prev 必須為空。不能直接用 readlink -f：GNU 對不存在的路徑
+# 也會印出路徑本身，會把 current 自己當成上一版。
+if [[ -L "$CURRENT" ]]; then prev=$(readlink -f "$CURRENT"); else prev=""; fi
 # release 目錄名：<YYYYMMDD-HHMMSS>-<短 sha>，時間為台灣時間
 rel="$RELEASES/$(TZ=Asia/Taipei date +%Y%m%d-%H%M%S)-$sha"
 
