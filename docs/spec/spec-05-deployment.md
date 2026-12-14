@@ -1,382 +1,158 @@
-# Spec 05 — 部署 runbook（Linode）
+# Spec 05 — 部署 runbook（abbc-web，多專案架構）
 
-<!--badges: 平台=Linode（Akamai Cloud）; 區域=jp-tyo-3; OS=Ubuntu 26.04; 上游=adr 部署、plan/linode-cli-->
+<!--badges: 機器=abbc-web（伺服器層由 WebDevOps 管理）; 網址=next.abbc-space.tw/phobos（測試）; 帳號=abbc-deploy; 上游=WebDevOps 部署規格 08（私有）-->
 
-> 照著做就能把 Phobos 部署到 Linode、並維運它的步驟。決策理由見 `adr/decisions.md` §2 與 `plan/deploy-platforms-comparison-2026-12-09.md`；linode-cli 的用法見 `plan/linode-cli-2026-12-09.md`。實作票在 `.scratch/linode-deploy/issues/`，每張票完成時把自己的段落補進本文。
+> 照著做就能把 Phobos 部署到 `abbc-web`、並維運它的步驟。伺服器層（Caddy、sudoers、`/srv` 目錄、Postgres cluster、備份）由 WebDevOps 負責，本文只寫**專案層**：Phobos 自己的 unit、部署腳本、一次性設定腳本。舊機器的做法已封存於 `archive/spec/spec-05-deployment.md`。
 >
-> ⚠️ **repo 是公開的**：IP、root 密碼、sudo 密碼、token **一律不寫進本文或 repo**，以 `<IP>` 等佔位符代替。
+> ⚠️ **repo 是公開的**：IP、密碼、sudo 密碼、token 一律不寫進本文或 repo，以 `<IP>` 代替，實際位址見 WebDevOps 文件。
 
 ---
 
-## 0. 資源清單
+## 0. 資源清單與分工
 
-| 資源 | 識別 | 備註 |
+| 資源 | 位置／識別 | 誰負責 |
 |---|---|---|
-| SSH key | `batu-mac`（id 693416） | 本機 `~/.ssh/id_ed25519.pub` |
-| Cloud Firewall | `phobos-fw`（id 234227907） | 入站預設 DROP，只允許 TCP 22／80／443（IPv4＋IPv6）；出站 ACCEPT |
-| VM | `phobos-web`（id 113039340） | `jp-tyo-3`／`g6-standard-1`／`linode/ubuntu26.04`／swap 2 GB／Backups 啟用／tag `phobos` |
-| 部署帳號 | `phobos` | 只能用金鑰 SSH；sudo 要輸入密碼 |
-| 程式碼（git） | `/home/phobos/phobos` | 以 HTTPS clone 公開 repo；正式 `.env` 在此目錄（權限 600，不進版控）；部署／備份腳本從這裡執行 |
-| 線上版本 | `~/current` → `~/releases/<時間>-<sha>/` | 網站與 ETL 的執行目錄；每次部署一份 release，保留最新 3 份。線上 commit 見 `<meta name="phobos-build">` |
-| 免密碼 sudo | `/etc/sudoers.d/phobos-web-restart` | **只有** `/usr/bin/systemctl restart phobos-web.service` 一條（參數須完全相同）；其他 sudo 都要密碼 |
-| 資料庫 | 角色 `phobos_app`、資料庫 `phobos` | Postgres 16，只聽 `127.0.0.1`／`::1`；密碼由 `host-setup.sh` 隨機產生，只存在 VM 的 `.env` |
-| 網站服務 | `phobos-web.service` | `next start` 聽 `127.0.0.1:3000`，以 `phobos` 執行；掛掉自動重啟、開機自動啟動 |
-| 反向代理 | Caddy（`/etc/caddy/Caddyfile`） | `https://abbc-space.tw/phobos*` → `127.0.0.1:3000`；`/` 暫時 302 到 `/phobos`、`/robots.txt` 暫轉本站、`www` 永久導向主站；Let's Encrypt 網域憑證自動簽發／續期；HTTP 308 轉 HTTPS。路由細節見 §6 |
-| ETL 排程 | `phobos-etl-morning.timer`（09:00）、`phobos-etl-evening.timer`（17:30） | 觸發 `phobos-etl@.service`，見 §3 |
-| DB 備份 | `phobos-db-backup.timer`（01:30）→ `~/backups/phobos-*.dump` | `pg_dump` custom format，保留最新 14 份，目錄權限 700，見 §4 |
-| Linode Backups | 每日時段 `W18`（UTC 18–20 時＝台灣 02:00–04:00）、週備份星期日 | 整機快照，包含當天 01:30 的 dump；US$2.5／月 |
+| 程式碼（git checkout） | `/srv/phobos/repo/`（HTTPS clone 公開 repo） | 專案（deploy 時 fetch） |
+| 各次部署的 release | `/srv/phobos/releases/<YYYYMMDD-HHMMSS>-<sha>/`（台灣時間） | 專案（`deploy.sh`） |
+| 線上版本 | `/srv/phobos/current` → 某個 release（原子切換） | 專案 |
+| 秘密 | `/srv/phobos/shared/.env`（600，不進 repo、不進 release 產物） | 專案（`setup-db-and-env.sh`） |
+| 網站服務 | `phobos-web.service`，聽 `127.0.0.1:3000`，以 `abbc-deploy` 執行 | 專案提供 unit，batu 安裝 |
+| ETL 排程 | `phobos-etl-morning.timer`（09:00）、`phobos-etl-evening.timer`（17:30）→ `phobos-etl@.service` | 專案提供，batu 安裝（票 05） |
+| 資料庫 | 角色 `phobos_app`、資料庫 `phobos`，Postgres 16，只聽本機 | 專案建立（`setup-db-and-env.sh`）；cluster 與備份由 WebDevOps |
+| 反向代理 | Caddy：`/phobos`、`/phobos/*` → `127.0.0.1:3000`；服務沒跑時回 502 | WebDevOps |
+| 免密碼 sudo | 只有 `systemctl restart phobos-web.service` 一條 | WebDevOps（sudoers） |
+| 網域根目錄 `robots.txt` | 由主站提供；Phobos 只提供 `/phobos/robots.txt`、`/phobos/sitemap.xml` | WebDevOps（主站） |
+| 正式網域 | `abbc-space.tw` 仍指向舊機器，**切換前不要對正式網域部署** | WebDevOps（W06） |
 
-秘密的存放位置：root 密碼、`phobos` 的 sudo 密碼都存在 batu 的密碼管理器；linode-cli token 存在 `~/.config/linode-cli`。
-
-查 IP：`linode-cli linodes view 113039340 --format ipv4 --text --no-headers`
+部署帳號 `abbc-deploy` 只用 SSH 金鑰登入；**部署本身不需要 sudo**。需要 sudo 的步驟（安裝 unit、建 DB）一律由 batu 在外部終端機執行。
 
 ---
 
-## 1. 建立 VM 與加固（票 01）
+## 1. 一次性設定（新機器）
 
-基礎設施檔案：
+前提（WebDevOps 已完成，W03）：`/srv/phobos/{repo,releases,shared}` 已建立（`shared/` 為 700）、port 3000 已登記、Caddy 路由與免密碼 sudo 已就緒、`abbc-deploy` 可直接 `journalctl -u phobos-web`、Postgres 16 cluster 已裝好。工具：`/usr/bin/node`（v24）、`/usr/bin/pnpm`（corepack）、`/home/abbc-deploy/.local/bin/uv`。
 
-- `deploy/cloud-init.yaml`：開機時的安全基線（部署帳號、SSH 加固、時區 `Asia/Taipei`、自動安全更新與 04:00 自動重開）。
-- `deploy/provision.sh`：套件安裝（Postgres 16／Node 24＋corepack／Caddy／uv），可重複執行。
-
-### 1.1 一次性：SSH key 與防火牆
+### 1.1 clone repo（不需 sudo）
 
 ```bash
-linode-cli sshkeys create --label batu-mac --ssh_key "$(cat ~/.ssh/id_ed25519.pub)"
-
-linode-cli firewalls create --label phobos-fw \
-  --rules.inbound_policy DROP --rules.outbound_policy ACCEPT \
-  --rules.inbound '[{"label":"ssh","action":"ACCEPT","protocol":"TCP","ports":"22","addresses":{"ipv4":["0.0.0.0/0"],"ipv6":["::/0"]}},{"label":"web","action":"ACCEPT","protocol":"TCP","ports":"80,443","addresses":{"ipv4":["0.0.0.0/0"],"ipv6":["::/0"]}}]'
+ssh abbc-deploy@<IP> 'git clone https://github.com/crazyma/Phobos.git /srv/phobos/repo'
 ```
 
-### 1.2 建立 VM
+### 1.2 建立 DB 角色與資料庫，產生 `.env`（batu 執行，輸入 sudo 密碼）
 
 ```bash
-# 公鑰的註解含個人資訊，所以在本機代入，不寫進 repo
-sed "s|__SSH_PUBKEY__|$(cat ~/.ssh/id_ed25519.pub)|" deploy/cloud-init.yaml > /tmp/user-data.yaml
-
-# root 密碼：隨機產生到權限 600 的檔案，建立後存進密碼管理器、刪除檔案
-umask 077; openssl rand -base64 33 | tr -d '\n' > /tmp/root_pass.txt
-
-linode-cli linodes create --no-defaults \
-  --label phobos-web --region jp-tyo-3 --type g6-standard-1 \
-  --image linode/ubuntu26.04 \
-  --root_pass "$(cat /tmp/root_pass.txt)" \
-  --swap_size 2048 \
-  --firewall_id <FIREWALL_ID> \
-  --backups_enabled true \
-  --metadata.user_data "$(base64 -i /tmp/user-data.yaml | tr -d '\n')" \
-  --tags phobos
+ssh -t abbc-deploy@<IP> 'sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh [網站 origin]'
 ```
 
-### 1.3 安裝套件與鎖定 sudo
+- 網站 origin 預設 `https://next.abbc-space.tw`（測試期間）。切正式網域（W06）時，見 §5。
+- 密碼由腳本隨機產生，經 stdin 傳給 psql，只寫進 `shared/.env`（600，擁有者 `abbc-deploy`），不輸出到畫面。
+- **可重複執行**：角色與 `.env` 都存在 → 什麼都不改（不換密碼、不動資料）；只有其中一個存在 → 中止，不覆蓋。
+- 結尾會以新角色連線驗證。
+
+### 1.3 安裝網站服務定義（batu 執行，輸入 sudo 密碼）
 
 ```bash
-scp deploy/provision.sh phobos@<IP>:
-ssh phobos@<IP> 'bash provision.sh'
-
-# batu 在自己的終端機執行（互動輸入密碼，密碼不經過任何人）
-ssh -t phobos@<IP> 'sudo passwd phobos'
-
-ssh phobos@<IP> 'bash provision.sh lock-sudo'
+ssh -t abbc-deploy@<IP> 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-web-unit.sh'
 ```
 
-### 1.4 驗證
-
-2026-12-09 票 01 完成時實測（IP 以 `<IP>` 代替）：
-
-| 項目 | 方法 | 結果 |
-|---|---|---|
-| 金鑰登入 | `ssh phobos@<IP>` | 成功 |
-| root 登入 | `ssh root@<IP>` | 被拒（publickey） |
-| 密碼登入 | 強制只用密碼認證 | 被拒（publickey） |
-| sshd 生效設定 | `sshd -T` | `permitrootlogin no`、`passwordauthentication no`、`kbdinteractiveauthentication no`、`allowusers phobos` |
-| 暴力破解防護 | OpenSSH 10.2 內建 `PerSourcePenalties` | 生效 |
-| sudo | `sudo -n true` | 失敗（要求密碼）；`lock-sudo` 回報已移除免密碼 sudo |
-| 防火牆 | `linode-cli firewalls view` | inbound DROP；22、80/443 ACCEPT（IPv4/IPv6）；掛在 phobos-web |
-| 外部掃描 port | 從外部連線 | 22、80 有回應；21、25、3000、5432、8080 關閉；443 關閉（02 才會啟動服務，預期如此） |
-| 自動更新 | `unattended-upgrades` | 已啟用；自動重開 04:00 |
-| 時區 | `timedatectl` | Asia/Taipei |
-| swap | `free -h` | 2 GB |
-| OS | `/etc/os-release` | Ubuntu 26.04.1 LTS，kernel 7.0.0-43 |
-| 執行環境 | 各工具版本 | Node v24.23.0、corepack 0.36.0、pnpm 11.15.1、uv 0.13.13、PostgreSQL 16.16（cluster 16/main，只聽 127.0.0.1 與 ::1）、Caddy 2.11.9（active，:80） |
-| 備份 | `linode-cli linodes view` | Backups 已啟用 |
-
-> `/etc/sudoers.d/` 對 phobos 不可讀，無法直接確認免密碼檔已刪；由 `lock-sudo` 在刪除後才輸出成功訊息來判定。直接確認需要 sudo 密碼（`sudo ls /etc/sudoers.d/`）。
-
-### 1.5 被鎖在外面時
-
-用 Linode 的 **Lish 網頁主控台**（Cloud Manager → phobos-web → Launch LISH Console），以 root 和密碼管理器裡的 root 密碼登入。Lish 不經過 SSH，所以 sshd 設定錯誤時也能進去。
-
+安裝 `phobos-web.service`、`systemd-analyze verify`、`daemon-reload`、`enable`。**不 start**：網站由第一次部署的 `restart` 啟動。
 
 ---
 
-## 2. 網站上線（票 02）
+## 2. 部署（每次更新）
 
-基礎設施檔案：
-
-- `deploy/host-setup.sh`：需要 root 的一次性設定——建 DB 角色與資料庫、寫 `.env`、安裝 Caddy 設定與 `phobos-web.service`。角色已存在時會中止，不覆蓋密碼。
-- `deploy/Caddyfile`：Caddy 設定範本（站名用佔位符，由 `host-setup.sh` 代入 IP）。
-- `deploy/phobos-web.service`：網站的 systemd unit。
-
-### 2.1 程式碼與相依套件（phobos，不需 sudo）
+從 Mac 執行，部署帳號不需 sudo：
 
 ```bash
-ssh phobos@<IP> 'git clone https://github.com/crazyma/Phobos.git ~/phobos'
-ssh phobos@<IP> 'bash -lc "cd ~/phobos && pnpm install --frozen-lockfile && cd etl && uv sync"'
+ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh'              # 部署 origin/main（平常用這個）
+ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh <ref>'        # 部署指定 branch／commit
+ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'     # 切回上一版（§4）
 ```
 
-非登入的 ssh 指令讀不到 `~/.local/bin`，所以用 `bash -lc` 或寫 `~/.local/bin/uv` 全路徑。
+> 注意：部署的是 `origin/main`，所以要改的程式先 push。部署腳本本身從 repo 目前的版本執行；若改了 `deploy.sh`，要先 `git pull` 再部署，見 §6 的紀錄。
 
-### 2.2 root 設定（batu 在外部終端機執行，輸入 sudo 密碼）
+### 2.1 流程
+
+1. `git fetch` → 解析 ref 為短 sha（7 碼）。
+2. 把該 commit 匯出到 `releases/<台灣時間>-<sha>/`；`.env` 以 symlink 指向 `shared/.env`（網站的 Next 與 ETL 的 `config.py` 都讀它）；寫入 `.build-sha`。
+3. `pnpm install --frozen-lockfile`、`uv sync --frozen`（依 lockfile，不升級）。
+4. `pnpm db:migrate`。
+5. `NEXT_PUBLIC_BUILD_SHA=<sha> pnpm build`。
+6. 原子切換 `current`（`ln -sfn` 到 `current.new`，再 `mv -T`）→ `sudo -n systemctl restart phobos-web.service` → 等 `http://127.0.0.1:3000/phobos` 回 200，且 `<meta name="phobos-build">` 等於新 sha（60 秒內）。
+7. 若 origin/main 部署：repo checkout 以 fast-forward 對齊 origin/main。
+8. 清理舊 release（見 §3）。
+
+### 2.2 失敗行為
+
+| 失敗點 | 結果 |
+|---|---|
+| 步驟 2–5 任一步（切換之前） | 刪除半成品 release，**不切換**，網站仍由舊版服務，指令非 0 結束 |
+| 步驟 6：重啟後 60 秒內沒以新 sha 回應 | 自動切回舊版並重啟，指令非 0 結束 |
+| 第一次部署就失敗 | 沒有舊版可切回；`current` 不會被切換（切換前失敗），或留在新版並明確報錯（切換後失敗） |
+
+- **migration 在 build 之前跑**：build 失敗時 DB 已是新 schema，所以 migration 要寫成舊版程式也能用（先加欄位、下一版再刪）。`rollback` 不會倒回 migration。
+- **Next 的 Google Fonts 在 build 時抓取**：偶發的暫時性失敗會讓部署在 build 階段中止（例如 `next/font/google` 的 Turbopack 錯誤）。這時線上不受影響，直接重跑部署即可（2026-12-14 第二次部署即如此，第三次成功）。長期的修正（改用本地字型）尚未決定。
+
+---
+
+## 3. release 保留與目錄
+
+- 保留**最新 3 份**，並另外保留**上一版**（回滾目標）。目前與上一版永遠不刪。
+- ⚠️ 與 WebDevOps 的部署規格 §0「保留最新 3 份」有一個差異：實作多保留一份上一版，因為回滾需要它。是否調整，待 WebDevOps 確認後再決定。
+- 目錄狀態檔：`releases/.previous`（記錄上一版的絕對路徑；第一次部署為空）。
+- 執行中的 ETL 批次繼續用它啟動時的 release；新批次會自動用新的 `current/etl`。
+
+---
+
+## 4. 回滾
 
 ```bash
-ssh -t phobos@<IP> 'sudo bash /home/phobos/phobos/deploy/host-setup.sh abbc-space.tw'
+ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 ```
 
-參數是網域（DNS 要先指到這台 VM，Caddy 才申請得到憑證；§6）。2026-12-09 第一次上線時還沒有網域，當時用的是 IP 版（IP 憑證）；2026-12-11 換成網域。網站服務已設為開機啟動，但先不啟動。
+- 切回 `.previous`，重啟網站，等 200。**不重跑 build，不回滾 migration。**
+- 再執行一次會切回來（`.previous` 會被更新為回滾前的版本）。
+- 若 `.previous` 為空、或指向的目錄已不存在，回滾會直接報錯，不會切換。
+- 回滾後的版本如果不是 HEAD，之後的 `deploy.sh`（不帶參數）會把 HEAD 重新部署上去。
 
-### 2.3 灌資料（phobos）
+---
 
-順序有相依：球隊列由 ETL 建立，seed 只補中文隊名，所以 seed 要跑兩次。
+## 5. 網域與 Origin（W06 切換前後）
 
-```bash
-cd ~/phobos && pnpm db:migrate && pnpm db:seed      # 第一次 seed：中文隊名 0/30，屬預期
-cd etl && uv run python -m etl.sync evening
-cd .. && pnpm db:seed                               # 中文隊名 30/30
-cd etl && uv run python -m etl.sync morning
-uv run etl backfill                                   # 一次性：2020 至今的逐場歷史（約 4 分鐘），生涯／單季最佳的基準
-uv run etl add-event --player-id 656413 --type assign --date 2026-08-08 --announced 2026-08-08 \
-  --to-team-id 529 --description "人工補錄：對齊上游名單（Tacoma Rainiers）。…"   # 對應本機 manual event #6153
-uv run python -m etl.sync manual
-```
+- 站台掛在 `/phobos`（Next `basePath`，常數在 `lib/base-path.ts`）。手寫的絕對網址一律走 `siteUrl()`。
+- `NEXT_PUBLIC_SITE_URL` 只放 origin（不含 `/phobos`），且**在 build 時寫死**。改了要重新部署（重新 build）。
+- 測試期間：`https://next.abbc-space.tw`。
+- W06 切正式網域時：(1) WebDevOps 改 Caddy；(2) batu 把 `shared/.env` 的 `NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`（改前先備份原檔）；(3) 執行 `deploy.sh` 重新 build。
+- 切換 DNS 前，**不要**對正式網域部署；舊機器 `phobos-web` 仍服務正式網域，直到 W06。
 
-新資料庫的事件 id 會和本機不同（本機 #6153 在 VM 上是 #523），內容相同即可。
+---
 
-> ⚠️ **不要漏掉 `backfill`**：兩個批次只抓近期的逐場資料。票 02 第一次上線時漏跑，逐場只有 334／71 筆（本機 1623／294），補跑後才一致。
+## 6. 驗證紀錄
 
-### 2.4 build 與啟動
-
-```bash
-ssh phobos@<IP> 'bash -lc "cd ~/phobos && pnpm build"'          # .env 的 NEXT_PUBLIC_SITE_URL 會在這時寫死
-ssh -t phobos@<IP> 'sudo systemctl start phobos-web'           # batu 執行
-```
-
-### 2.5 驗證
-
-2026-12-09 票 02 完成時實測：
+### 6.1 2026-12-14（P1，票 03、04）
 
 | 項目 | 結果 |
 |---|---|
-| IP 憑證 | 簽發者 Let's Encrypt（YE1），SAN 為 IP，效期 12-09～12-16；curl 驗證通過 |
-| HTTP → HTTPS | `http://<IP>/` 回 308 轉 `https://<IP>/` |
-| 頁面 | `/`、`/players`、`/players/701678`、`/glossary`、`/glossary/babip`、`/sitemap.xml`、`/robots.txt` 皆 200；名冊頁有中文隊名與 3A 分區 |
-| 網址 | sitemap 32 筆 `<loc>`、robots 的 Sitemap、首頁與球員頁的 `og:url`／`og:image` 都是 `https://<IP>`；全站 0 處 `phobos.tw` |
-| 資料與本機一致 | 球員 5、中文隊名 30、statsapi 事件 261、manual 1；補跑 backfill 後，10 張資料表逐欄比對（排除 id 與時間戳）沒有缺列。唯一差異：2021–2022 年新人聯盟 45 筆逐場，本機的 `is_home`／`opponent_team_id` 為 null、VM 有值（VM 較完整） |
-| 對帳 | 2 筆 mismatch（656413、691907），與本機 2026-12-08 批次相同，已判定為上游快照落差（DEVLOG 2026-12-08） |
-| 自動重啟 | `kill -9` 網站程序後 systemd 數秒內重啟（`NRestarts=1`），網站回 200 |
-| 重開機 | `linode-cli linodes reboot` 後開機約 16 秒，postgresql／caddy／phobos-web 皆 active，`/players` 回 200 |
-| 監聽 port | 對外只有 22、80、443；3000、5432、2019（Caddy admin）只聽本機 |
+| 第一次部署 | `8196ccc` 成功；`https://next.abbc-space.tw/phobos` 回 200，`phobos-build` = `8196ccc` |
+| build 失敗不切換 | 第二次部署（`5d1a43f`）於 build 階段失敗（Google Fonts，見 §2.2）。腳本回報「沒有切換，網站仍由舊版服務」，`current` 未變，失敗的 release 已刪除 |
+| 第一次部署的 `.previous` | 發現 bug：`readlink -f` 對不存在的路徑仍印出路徑，導致 `.previous` 被寫成 `current` 自己。已修正（`deploy.sh` 只在 `current` 為 symlink 時讀取上一版），並清空 VM 上錯誤的值 |
+| 第三次部署 | `5d1a43f` 成功；`current` 指向它，`.previous` 指向 `8196ccc`；`phobos-build` = HEAD |
+| 回滾實測 | `rollback` 切回 `8196ccc`（線上標記與 build 一致、網址 200）；再 `rollback` 切回 `5d1a43f`（同樣驗證）。來回兩次皆通過 |
+| 保留份數 | 以 `deploy.sh` 的清理程式碼在暫存目錄測試：6 份、`rel`＝最新、`prev`＝較舊的一份 → 留下最新 3 份加上 `prev`，刪除其餘兩份 |
+| 服務 | `phobos-web` active；`systemctl is-enabled` 為 enabled |
 
+### 6.2 待驗證（票 05、06）
 
----
-
-## 3. ETL 排程（票 03）
-
-基礎設施檔案：
-
-- `deploy/phobos-etl@.service`：批次服務（`%i` = `morning`／`evening`／`manual`），以 `phobos` 執行；票 05 起執行目錄為 `~/current/etl`（與網站同一個 release）。
-- `deploy/phobos-etl-morning.timer`（每天 09:00）、`deploy/phobos-etl-evening.timer`（每天 17:30），時區明寫 `Asia/Taipei`。
-- `deploy/install-etl-timers.sh`：安裝上述三個 unit，並把 `phobos` 加進 `systemd-journal` 群組（只能讀紀錄）。可重複執行。
-
-### 3.1 安裝（batu 執行，輸入 sudo 密碼）
-
-```bash
-ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-etl-timers.sh'
-```
-
-### 3.2 行為
-
-- **錯過補跑**：timer 設 `Persistent=true`，VM 關機而錯過的那次，開機後會補跑。
-- **不重疊**：同一個 unit 執行中，systemd 不會再啟動一次；另外以 `flock --nonblock ~/.phobos-etl.lock` 保證任何兩個批次（包括不經 systemd 的手動執行）不會同時跑。拿不到鎖就失敗退出，紀錄留在 journal。
-- **失敗**：批次失敗會在 `sync_runs` 留下 `failed`，unit 也會是 failed 狀態。
-
-### 3.3 手動觸發與查紀錄
-
-```bash
-# 手動跑一次（經 systemd，需要 sudo）
-ssh -t phobos@<IP> 'sudo systemctl start phobos-etl@evening'
-
-# 手動跑一次（不需 sudo；同樣受 flock 保護）
-ssh phobos@<IP> 'cd ~/current/etl && flock --nonblock ~/.phobos-etl.lock ~/.local/bin/uv run --frozen python -m etl.sync evening'
-
-# 下次觸發時間、上次結果
-ssh phobos@<IP> 'systemctl list-timers "phobos-etl-*"'
-ssh phobos@<IP> 'journalctl -u "phobos-etl@*" --since today --no-pager'
-
-# 最近幾次批次的帳
-ssh phobos@<IP> 'cd ~/phobos && set -a && . ./.env && set +a && psql "$DATABASE_URL" -c "select id, kind, status, started_at from sync_runs order by id desc limit 5"'
-```
-
-### 3.4 驗證
-
-2026-12-09 實測：unit 檔通過 `systemd-analyze verify`；下次觸發為 12-10 09:00 與 17:30；兩支 timer 皆 enabled／active、`Persistent=yes`、服務以 `phobos` 執行；鎖被佔用時第二個批次退出碼 1；ExecStart 原樣執行 `manual` 批次為 `success`（`sync_run #4`）；`phobos` 不用 sudo 可讀 journal。**實際排程執行**待 12-10 觀察（見票 03）。
-
+- ETL 排程安裝與首次自動執行：待 W04（資料搬遷）完成後，由 batu 安裝；第一次自動執行的結果寫入 DEVLOG。
 
 ---
 
-## 4. 備份與復原（票 04）
+## 7. 已知限制
 
-### 4.1 兩層備份
-
-| 層 | 內容 | 頻率／保留 | 存放位置 |
-|---|---|---|---|
-| `pg_dump` | 只有資料庫 | 每天 01:30；最新 14 份（以份數計，連續失敗也不會刪光） | VM 的 `~/backups/` |
-| Linode Backups | 整台機器（含 `~/backups/` 的 dump） | 每天 02:00–04:00；Linode 保留每日＋每週＋雙週 | Linode 端，VM 以外 |
-
-`pg_dump` 排在 Linode 時段之前，所以每份機器快照都含當天的 dump。
-
-安裝（batu 執行；也會建立還原演練用的空庫 `phobos_restore_drill`）：
-
-```bash
-ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-backup-timer.sh'
-```
-
-手動備份一次（不需 sudo）：`ssh phobos@<IP> 'bash ~/phobos/deploy/backup-db.sh'`
-
-把 dump 拷回本機：`scp 'phobos@<IP>:backups/phobos-*.dump' ./`
-
-### 4.2 復原路徑 A：Linode Backups（整台機器壞掉、系統設定被改壞）
-
-還原到同一台 VM，IP 不變，憑證與 DNS 都不用動。**未演練。**
-
-```bash
-linode-cli linodes backups-list 113039340                         # 挑一份 status=successful 的備份，記下 id
-linode-cli linodes shutdown 113039340
-linode-cli linodes backup-restore 113039340 <BACKUP_ID> --linode_id 113039340 --overwrite true   # 會先刪掉 VM 上所有磁碟
-linode-cli linodes boot 113039340
-```
-
-開機後：服務都設成開機啟動，會自己起來。資料停在那份快照的時間點，之後的批次會把資料補上；想立刻更新就手動跑一次 `evening`（§3.3）。
-
-### 4.3 復原路徑 B：`pg_dump` 還原資料庫（資料被寫壞、誤刪）
-
-```bash
-# 1. 停網站與所有排程，避免還原時有寫入（batu）
-ssh -t phobos@<IP> 'sudo systemctl stop phobos-web phobos-etl-morning.timer phobos-etl-evening.timer phobos-db-backup.timer'
-
-# 2. 用指定的 dump 覆蓋正式庫（phobos；單一交易，失敗就整個不生效）
-ssh phobos@<IP> 'ls -1t ~/backups/'
-ssh phobos@<IP> 'cd ~/phobos && set -a && . ./.env && set +a && pg_restore --clean --if-exists --no-owner --exit-on-error --single-transaction --dbname="$DATABASE_URL" ~/backups/<DUMP 檔名>'
-
-# 3. 恢復網站與排程（batu）
-ssh -t phobos@<IP> 'sudo systemctl start phobos-web phobos-etl-morning.timer phobos-etl-evening.timer phobos-db-backup.timer'
-```
-
-**已演練的是「還原到空庫」**（§4.5）；第 2 步「`--clean` 覆蓋既有庫」尚未演練。沒有把握時，可以先跑一次 `install-backup-timer.sh` 取得空的 `phobos_restore_drill`，照 §4.5 還原、確認內容後再做第 2 步。
-
-### 4.4 復原路徑 C：從零重建（VM 與所有備份都沒了）
-
-DB 裡除了 1 筆 manual event 以外，都能從上游重抓。依序：
-
-1. §1：SSH key／防火牆（還在就略過）→ 建 VM → `provision.sh` → batu 設 sudo 密碼 → `lock-sudo`。**IP 會變**，所有 `<IP>` 換新值。
-2. §2：clone → 相依套件 → `host-setup.sh <新 IP>` → 灌資料（migrate → seed → evening → seed → morning → **backfill** → 補錄 manual event → manual）→ build → 啟動。
-3. §3：`install-etl-timers.sh`。
-4. §4.1：`install-backup-timer.sh`。
-
-### 4.5 還原演練紀錄
-
-2026-12-10：`backup-db.sh` 產生 288K 的 dump → `pg_restore --no-owner --exit-on-error` 還原到空的 `phobos_restore_drill`（0.25 秒）→ 兩庫 13 張表（含 `drizzle.__drizzle_migrations`）的**筆數與內容雜湊**（整表排序後 md5）全部相同，4 個序號的 `last_value` 也相同 → `DROP DATABASE phobos_restore_drill`。
-
-演練指令（phobos）：
-
-```bash
-cd ~/phobos && set -a && . ./.env && set +a
-DRILL_URL="${DATABASE_URL%/phobos}/phobos_restore_drill"
-pg_restore --no-owner --exit-on-error --dbname="$DRILL_URL" "$(ls -1t ~/backups/phobos-*.dump | head -1)"
-# 逐表比對：select count(*), md5(string_agg(x::text, '|' order by x::text)) from <表> x;（兩庫各跑一次）
-psql "$DATABASE_URL" -c 'DROP DATABASE phobos_restore_drill'
-```
-
+- 網站與 ETL 的排程尚未在新機器上啟用（票 05）。目前只有網站服務。
+- Build 時抓 Google Fonts 偶發失敗，沒有重試機制；重跑部署即可。
+- 保留份數的差異見 §3，尚未與 WebDevOps 決定。
 
 ---
 
-## 5. 更新部署（票 05）
-
-### 5.1 一個指令（從 Mac 執行）
-
-```bash
-ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'              # 部署 origin/main（平常用這個）
-ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh <ref>'        # 部署指定 branch／commit
-ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh rollback'     # 切回上一版；再執行一次會切回來
-```
-
-流程（`deploy/deploy.sh`）：`git fetch` → 把該 commit 匯出到新的 `~/releases/<時間>-<sha>/`（`.env` 以 symlink 指回 `~/phobos/.env`）→ `pnpm install --frozen-lockfile`、`uv sync --frozen`（依 lockfile，不升級）→ `pnpm db:migrate` → `pnpm build`（帶 `NEXT_PUBLIC_BUILD_SHA`）→ 原子切換 `~/current` → 免密碼重啟 `phobos-web.service` → 等網站回 200 且 `phobos-build` 等於新 sha → `~/phobos` fast-forward 到 origin/main → 清掉舊 release。
-
-- **切換前任何一步失敗**：停止、刪掉這份半成品 release，網站繼續由舊版服務，指令以非 0 結束。
-- **重啟後新版沒起來**（60 秒內沒以新 sha 回應）：自動切回舊版並重啟，指令以非 0 結束。
-- **migration 在 build 之前跑**：build 失敗時 DB 已是新 schema，所以 migration 要寫成舊版程式也能用（先加、下一版再刪）。`rollback` 不會倒回 migration。
-- **ETL**：排程從 `~/current/etl` 執行，下一個批次自動用新版；執行中的批次繼續用它啟動時的 release（目前與上一版都不會被清掉）。
-- 每份 release 實際多佔約 60 MB（`node_modules` 以 hardlink 共用 pnpm store）。
-- 查線上版本：`curl -s https://abbc-space.tw/phobos | grep -o '<meta name="phobos-build"[^>]*>'`
-- **健康檢查打 `127.0.0.1:3000/phobos`**（站台掛在子路徑，`/` 會是 404；§6）。因此 `rollback` 切回**子路徑改版之前**的 release 時，舊版服務在 `/`、檢查會失敗——那個 release 只能手動切換，不要用 `rollback`。
-- 第一次部署子路徑版時，要先 `git pull` 讓 `~/phobos/deploy/deploy.sh` 更新，再執行它：`ssh phobos@<IP> 'cd ~/phobos && git pull -q --ff-only && bash deploy/deploy.sh'`（舊版腳本會拿 `/` 當健康檢查，會誤判失敗而自動切回）。
-
-### 5.2 安裝（一次性；batu 執行，輸入 sudo 密碼）
-
-```bash
-ssh -t phobos@<IP> 'cd ~/phobos && git pull -q && sudo bash deploy/install-redeploy.sh'
-```
-
-寫入 sudoers 規則（以 `visudo -cf` 檢查）、建立 `~/current`（第一次指向 `~/phobos`）、把網站與 ETL 的 unit 改成從 `~/current` 執行並重啟網站。可重複執行。
-
-### 5.3 驗證
-
-2026-12-10 實測：
-
-| 項目 | 結果 |
-|---|---|
-| 部署 main | 一個指令完成；首頁（靜態）與球員頁（動態）的 `phobos-build` 都是 `00c0a62`＝origin/main |
-| 故意 build 失敗 | 只在 VM 建本地分支放入語法錯誤（未推 GitHub）：指令 rc=1 並回報「網站仍由舊版服務」；部署期間每 2 秒打網站共 15 次全為 200；`~/current` 未變；半成品 release 已刪除 |
-| sudo 範圍 | 免密碼只允許 `/usr/bin/systemctl restart phobos-web.service`；`stop`、重啟 caddy、省略 `.service`、啟動 ETL、`sudo true` 全被拒 |
-| ETL | unit 的 WorkingDirectory 為 `~/current/etl`，同指令跑 `manual` 為 success |
-| rollback | 切回上一版（`~/phobos`，無 `phobos-build`）再切回 `00c0a62`，皆正常 |
-
-## 6. 網域與子路徑（票 06，2026-12-11）
-
-網域 `abbc-space.tw`：於 TWNIC 認證註冊商（Gandi）購買，DNS 託管在 Cloudflare（免費方案）。`.tw` 不能在 Cloudflare Registrar 購買，但 nameserver 可指向 Cloudflare。
-
-### 6.1 DNS（Cloudflare，一律 **DNS only／灰雲**）
-
-| Type | Name | 內容 |
-|---|---|---|
-| A | `@` | VM 的 IPv4 |
-| A | `www` | VM 的 IPv4 |
-| AAAA | `@` | VM 的 IPv6 |
-
-不開橘雲（proxy）：流量直達 VM，Caddy 以 HTTP-01 簽發與續期憑證最單純。若日後要開，先把 Cloudflare 的 SSL 模式設為 Full (strict)，並重測有無重新導向迴圈。
-
-### 6.2 站台掛在 `/phobos`
-
-網域根目錄 `/` 之後歸另一個專案；本專案只負責 `/phobos`。
-
-- **程式**：`lib/base-path.ts` 的 `BASE_PATH = "/phobos"` 是單一來源，`next.config.ts` 的 `basePath` 與 `lib/site.ts` 的 `siteUrl()` 都讀它。Next 會自動替 `<Link>`、`_next` 靜態資源、`public/` 檔案與 API route 加前綴；**手寫的絕對網址一律走 `siteUrl()`**（sitemap、robots、OG、canonical）。
-- **`NEXT_PUBLIC_SITE_URL` 只放 origin**（`https://abbc-space.tw`，不含 `/phobos`）；前綴由 `siteUrl()` 補。
-- **網址形式**：首頁是 `/phobos`（Next 預設 `trailingSlash: false`，`/phobos/` 會 308 到 `/phobos`）。不改成 `true`，因為會連動全站與 API 網址。
-- **對外網址**：`/phobos`、`/phobos/players`、`/phobos/players/<id>`、`/phobos/glossary/<slug>`、`/phobos/api/…`、`/phobos/sitemap.xml`、`/phobos/robots.txt`。
-
-### 6.3 Caddy 路由（`deploy/Caddyfile`）
-
-| 請求 | 行為 |
-|---|---|
-| `/phobos`、`/phobos/*` | 反向代理到 `127.0.0.1:3000` |
-| `/robots.txt` | 改寫成 `/phobos/robots.txt` 並代理（**暫時**：robots 必須在網域根目錄才有效，根站專案上線後改由它提供，並列出 `/phobos/sitemap.xml`） |
-| `/` | 302 到 `/phobos`（**暫時**，根站專案上線後換成它的 `reverse_proxy` 或靜態檔） |
-| 其他路徑 | 404 |
-| `www.abbc-space.tw/*` | 301 到 `https://abbc-space.tw/*` |
-
-套用（batu，輸入 sudo 密碼）：先在 VM 上以 `caddy validate` 驗證，再 `sudo cp` 並 `sudo systemctl reload caddy`。
-
----
-
-_文件位置慣例見 `CLAUDE.md`；本文屬 `spec/`（照著能建）。_
+_文件位置慣例見 `CLAUDE.md`；本文屬 `spec/`（照著能建）。舊機器的版本已封存於 `archive/spec/spec-05-deployment.md`。_

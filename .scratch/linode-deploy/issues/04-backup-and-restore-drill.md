@@ -22,4 +22,4 @@
 
 ## Comments
 
-- 2026-12-10：完成。`pg_dump` 每天 01:30（`phobos-db-backup.timer`），保留最新 14 份（以份數計），保留規則以 15 份假備份實測。Linode Backups 已有 1 份（2026-12-09），每日時段改為 `W18`（台灣 02:00–04:00），排在 dump 之後。還原演練：13 張表筆數與內容雜湊、序號全部一致。**未演練**：Linode Backups 整機還原、`pg_restore --clean` 覆蓋既有庫（runbook 已標註）。第一次自動備份在 12-10 01:30，待確認。步驟見 `docs/spec/spec-05-deployment.md` §4。
+- 2026-12-10：完成。`pg_dump` 每天 01:30（`phobos-db-backup.timer`），保留最新 14 份（以份數計），保留規則以 15 份假備份實測。Linode Backups 已有 1 份（2026-12-09），每日時段改為 `W18`（台灣 02:00–04:00），排在 dump 之後。還原演練：13 張表筆數與內容雜湊、序號全部一致。**未演練**：Linode Backups 整機還原、`pg_restore --clean` 覆蓋既有庫（runbook 已標註）。第一次自動備份在 12-10 01:30，待確認。步驟見 `docs/archive/archive/spec/spec-05-deployment.md` §4。

@@ -27,4 +27,4 @@
 
 ## Comments
 
-- 2026-12-10：完成。選「從 Mac 透過 SSH 執行」：`ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`。每次部署 build 在獨立的 release 目錄，成功才原子切換 `~/current`，所以 build 失敗完全不碰線上；重啟後以 `<meta name="phobos-build">` 確認新版在服務，否則自動切回。驗收用的小改動就是這個 meta（`00c0a62`）。sudoers 只開放 `/usr/bin/systemctl restart phobos-web.service`。實測見 `docs/spec/spec-05-deployment.md` §5.3。
+- 2026-12-10：完成。選「從 Mac 透過 SSH 執行」：`ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`。每次部署 build 在獨立的 release 目錄，成功才原子切換 `~/current`，所以 build 失敗完全不碰線上；重啟後以 `<meta name="phobos-build">` 確認新版在服務，否則自動切回。驗收用的小改動就是這個 meta（`00c0a62`）。sudoers 只開放 `/usr/bin/systemctl restart phobos-web.service`。實測見 `docs/archive/archive/spec/spec-05-deployment.md` §5.3。

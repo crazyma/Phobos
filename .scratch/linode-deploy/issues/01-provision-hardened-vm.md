@@ -43,4 +43,4 @@
 
 ## Comments
 
-- 2026-12-09：完成。實測結果見 `docs/spec/spec-05-deployment.md` §1.4。sudo 免密碼檔的刪除由 `lock-sudo` 回報成功判定，直接確認需 sudo 密碼。
+- 2026-12-09：完成。實測結果見 `docs/archive/archive/spec/spec-05-deployment.md` §1.4。sudo 免密碼檔的刪除由 `lock-sudo` 回報成功判定，直接確認需 sudo 密碼。

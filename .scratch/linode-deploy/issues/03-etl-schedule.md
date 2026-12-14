@@ -23,4 +23,4 @@
 
 ## Comments
 
-- 2026-12-09：unit 與 timer 安裝完成並預先驗證（見 `docs/spec/spec-05-deployment.md` §3.4）。「錯過補跑」依 `Persistent=true` 的設計，未實際關機錯過一次來測。
+- 2026-12-09：unit 與 timer 安裝完成並預先驗證（見 `docs/archive/archive/spec/spec-05-deployment.md` §3.4）。「錯過補跑」依 `Persistent=true` 的設計，未實際關機錯過一次來測。

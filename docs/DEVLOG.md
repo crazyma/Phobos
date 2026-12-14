@@ -7,14 +7,22 @@
 
 ## ✅ 已完成
 
+### 2026-12-14
+
+- [x] **多專案遷移 P1 完成：Phobos 部署到 `abbc-web`（測試網址 `next.abbc-space.tw/phobos`）**——專案層改為 `/srv/phobos` 結構（票 02）；DB 角色與 `.env` 由一次性腳本建立，可重複執行、不覆蓋（票 01）；首次上線與版本驗證（票 03）；回滾來回實測、build 失敗不切換、保留份數測試（票 04）。線上版本 `5d1a43f` = HEAD，`/phobos` 回 200。
+  - 實測中發現並修正：第一次部署時 `.previous` 被寫成 `current` 自己（GNU `readlink -f` 對不存在的路徑仍會印出）。已修正並清空 VM 上的錯誤值。
+  - 第二次部署失敗於 Next 的 Google Fonts 暫時性抓取（build 階段）；線上未切換，重跑即成功。長期修正（本地字型）待決。
+  - 與 WebDevOps 部署規格的差異：實作保留「最新 3 份＋上一版」（回滾需要），規格寫 3 份。已記在 spec-05 §3，待 WebDevOps 確認。
+  - 舊版 spec-05（Linode 單機）已封存到 `docs/archive/spec/`；新版 `docs/spec/spec-05-deployment.md` 為新結構的 runbook。
+
 ### 2026-12-11
 
 - [x] **`linode-deploy` 票 06 完成：換上正式網域 `abbc-space.tw`**——網域於 TWNIC 註冊商（Gandi，`.tw` 個人可註冊、年費 NT$744）購買，DNS 託管在 Cloudflare（免費方案，灰雲／DNS only，未開橘雲）。A `@`／`www` 與 AAAA `@` 指向 VM。Caddy 站名改為 `abbc-space.tw`（`www` 永久導向主站），Let's Encrypt 憑證已簽發（有效至 2027-03-11）。`NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`，一鍵部署至 `0e61f32`；首頁 `og:url`、sitemap、robots 皆已指向網域、無殘留 IP。**未開橘雲**：待辦為視需要再評估（需 SSL 模式 Full (strict) 並重測，避免重新導向迴圈）。網域 Auto-renew 已於 Gandi 後台開啟（2027-12-11 到期前自動續約）。**不寫進 repo 的資訊**（IP、帳號、nameserver 憑證）皆未記錄。
 
 ### 2026-12-10
 
-- [x] **`linode-deploy` 票 05 完成：一鍵更新部署**——從 Mac 執行 `ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`：匯出新 release → 依 lockfile 安裝 → migration → build → 原子切換 `~/current` → 免密碼重啟網站 → 以 `<meta name="phobos-build">` 確認新 sha 在服務（否則自動切回）；另有 `rollback`。**故意 build 失敗**實測：rc=1、部署期間 15 次探測全 200、線上未切換。sudoers **只**開放 `/usr/bin/systemctl restart phobos-web.service`，其他 sudo 實測皆要求密碼。網站新增 `phobos-build` meta（`getBuildSha`，vitest +2，全 183 綠）。網站與 ETL 的執行目錄改為 `~/current`。見 `spec/spec-05-deployment.md` §5。
-- [x] **`linode-deploy` 票 04 完成：備份與還原演練**——`pg_dump` 每天 01:30（systemd timer，以 `phobos` 執行），保留最新 14 份（以份數計，連續失敗也不會刪光）。Linode Backups 已有 1 份，每日時段改為台灣 02:00–04:00、週備份星期日，排在 dump 之後，讓機器快照包含當天 dump（等於異地備份）。**還原演練**：最新 dump 還原到空的演練庫，13 張表的筆數與內容雜湊、4 個序號全部一致，演練完刪庫。runbook 寫入三條復原路徑（Linode Backups／`pg_dump`／從零重建）；其中整機還原與 `--clean` 覆蓋既有庫**未演練**，已標註。root 步驟收在 `deploy/install-backup-timer.sh`。見 `spec/spec-05-deployment.md` §4。
+- [x] **`linode-deploy` 票 05 完成：一鍵更新部署**——從 Mac 執行 `ssh phobos@<IP> 'bash ~/phobos/deploy/deploy.sh'`：匯出新 release → 依 lockfile 安裝 → migration → build → 原子切換 `~/current` → 免密碼重啟網站 → 以 `<meta name="phobos-build">` 確認新 sha 在服務（否則自動切回）；另有 `rollback`。**故意 build 失敗**實測：rc=1、部署期間 15 次探測全 200、線上未切換。sudoers **只**開放 `/usr/bin/systemctl restart phobos-web.service`，其他 sudo 實測皆要求密碼。網站新增 `phobos-build` meta（`getBuildSha`，vitest +2，全 183 綠）。網站與 ETL 的執行目錄改為 `~/current`。見 `archive/spec/spec-05-deployment.md` §5。
+- [x] **`linode-deploy` 票 04 完成：備份與還原演練**——`pg_dump` 每天 01:30（systemd timer，以 `phobos` 執行），保留最新 14 份（以份數計，連續失敗也不會刪光）。Linode Backups 已有 1 份，每日時段改為台灣 02:00–04:00、週備份星期日，排在 dump 之後，讓機器快照包含當天 dump（等於異地備份）。**還原演練**：最新 dump 還原到空的演練庫，13 張表的筆數與內容雜湊、4 個序號全部一致，演練完刪庫。runbook 寫入三條復原路徑（Linode Backups／`pg_dump`／從零重建）；其中整機還原與 `--clean` 覆蓋既有庫**未演練**，已標註。root 步驟收在 `deploy/install-backup-timer.sh`。見 `archive/spec/spec-05-deployment.md` §4。
 
 ### 2026-12-09
 
@@ -30,11 +38,11 @@
 - [x] **寫部署平台三方案比較（Cloudflare／Google Cloud／Linode）**——全文見 `plan/deploy-platforms-comparison-2026-12-09.md`。三者都可行，差別在取捨：Cloudflare 月費最低（約 US$5 ＋ DB），但 Web 要改 3 處；Google Cloud（Cloud Run ＋ Cloud SQL ＋ Cloud Run Jobs ＋ Scheduler）程式幾乎不改、維運最省，有台灣區域 asia-east1，月費約 US$8–15；Linode 符合 ADR 的「自架 `next start`」，程式不改，但要自己顧機器、查無官方台灣機房，月費約 US$12（自架 DB）～ US$28（託管 DB）。**傾向 Google Cloud**，前提是 Cloud SQL 共享核心能開在 asia-east1（未確認）。費用數字逐項標註查證程度，部分來自第三方。
 - [x] **評估部署到 Cloudflare 的可行性**——全文見 `plan/deploy-cloudflare-2026-12-09.md`。結論：可行、難度中等。Web 上 Workers（建議 OpenNext 而非實驗性的 vinext），需改 3 處：模組層級 DB pool（12 個模組依賴）、名詞 frontmatter 執行期 `fs` 讀檔、ISR（4 條路由）。Postgres 改外部託管＋Hyperdrive（不考慮 D1）。ETL 建議留在 Cloudflare 以外。實際上需 Workers Paid（US$5／月）。**多數結論依文件推論、未實測**。後續待決項見「待決問題」。
 
-- [x] **`linode-deploy` 票 01 完成：開一台能登入、已加固的 VM**（2026-12-09）——Linode `phobos-web`（jp-tyo-3、g6-standard-1、ubuntu26.04、Backups 開、防火牆 `phobos-fw` 只開 22／80／443）。SSH 只收金鑰、禁止 root、關閉密碼登入，OpenSSH 內建 `PerSourcePenalties` 生效；自動安全更新（04:00 重開）；sudo 改為需密碼。Node 24／pnpm 11／uv／Postgres 16（只聽本機）／Caddy 2.11.9 皆已裝好。實測結果見 `spec/spec-05-deployment.md` §1.4；開機設定與安裝腳本為 `deploy/cloud-init.yaml`、`deploy/provision.sh`。
+- [x] **`linode-deploy` 票 01 完成：開一台能登入、已加固的 VM**（2026-12-09）——Linode `phobos-web`（jp-tyo-3、g6-standard-1、ubuntu26.04、Backups 開、防火牆 `phobos-fw` 只開 22／80／443）。SSH 只收金鑰、禁止 root、關閉密碼登入，OpenSSH 內建 `PerSourcePenalties` 生效；自動安全更新（04:00 重開）；sudo 改為需密碼。Node 24／pnpm 11／uv／Postgres 16（只聽本機）／Caddy 2.11.9 皆已裝好。實測結果見 `archive/spec/spec-05-deployment.md` §1.4；開機設定與安裝腳本為 `deploy/cloud-init.yaml`、`deploy/provision.sh`。
 
-- [x] **`linode-deploy` 票 02 完成：網站以 `https://<IP>` 上線，顯示真實資料**（2026-12-09）——Caddy 取得 Let's Encrypt **IP 憑證**（shortlived，效期約 6 天、自動續期），HTTP 308 轉 HTTPS；`next start` 由 systemd 以 `phobos` 常駐、只聽本機，掛掉自動重啟、重開機自動恢復（以 `linode-cli linodes reboot` 實測）。Postgres 專屬角色 `phobos_app`，密碼隨機產生、只存在 VM 的 `.env`。資料依 migrate → seed → evening → seed → morning → 補錄 manual event 灌入，與本機逐筆一致（球員 5、中文隊名 30、statsapi 事件 261、manual 1、投影相同）；sitemap／robots／OG 皆為 `https://<IP>`。對帳有 2 筆 mismatch，與本機 12-08 相同、屬已判定的上游快照落差。root 步驟收在 `deploy/host-setup.sh`；步驟與實測見 `spec/spec-05-deployment.md` §2。
+- [x] **`linode-deploy` 票 02 完成：網站以 `https://<IP>` 上線，顯示真實資料**（2026-12-09）——Caddy 取得 Let's Encrypt **IP 憑證**（shortlived，效期約 6 天、自動續期），HTTP 308 轉 HTTPS；`next start` 由 systemd 以 `phobos` 常駐、只聽本機，掛掉自動重啟、重開機自動恢復（以 `linode-cli linodes reboot` 實測）。Postgres 專屬角色 `phobos_app`，密碼隨機產生、只存在 VM 的 `.env`。資料依 migrate → seed → evening → seed → morning → 補錄 manual event 灌入，與本機逐筆一致（球員 5、中文隊名 30、statsapi 事件 261、manual 1、投影相同）；sitemap／robots／OG 皆為 `https://<IP>`。對帳有 2 筆 mismatch，與本機 12-08 相同、屬已判定的上游快照落差。root 步驟收在 `deploy/host-setup.sh`；步驟與實測見 `archive/spec/spec-05-deployment.md` §2。
 
-- [x] **`linode-deploy` 票 03 設定完成：ETL 排程**（2026-12-09）——`phobos-etl@.service` ＋ morning（09:00）／evening（17:30）兩支 systemd timer，以 `phobos` 執行、`Persistent=true` 開機補跑、`flock` 防止批次重疊；`phobos` 加入 `systemd-journal` 可免 sudo 讀紀錄。root 步驟收在 `deploy/install-etl-timers.sh`。步驟見 `spec/spec-05-deployment.md` §3。**驗收尚缺實際排程的觀察**（見進行中）。
+- [x] **`linode-deploy` 票 03 設定完成：ETL 排程**（2026-12-09）——`phobos-etl@.service` ＋ morning（09:00）／evening（17:30）兩支 systemd timer，以 `phobos` 執行、`Persistent=true` 開機補跑、`flock` 防止批次重疊；`phobos` 加入 `systemd-journal` 可免 sudo 讀紀錄。root 步驟收在 `deploy/install-etl-timers.sh`。步驟見 `archive/spec/spec-05-deployment.md` §3。**驗收尚缺實際排程的觀察**（見進行中）。
 - [x] **更正票 02：VM 補跑一次性 `etl backfill`**（2026-12-09）——票 02 結案時只比對事件與投影，漏了逐場資料（VM 334／71 筆 vs 本機 1623／294）。補跑後 10 張表逐欄比對無缺列。順帶發現：**本機**有 45 筆 2021–2022 年新人聯盟逐場（李灝宇 38、林昱珉 7）的 `is_home`／`opponent_team_id` 是 null，VM 重抓後有值——推測本機 backfill 時還沒填這兩欄、upsert 也不回頭補。本機想補齊可重跑 `uv run etl backfill`。
 
 - [x] **ETL 快取不再無限成長**（2026-12-09，batu 選方案 1）——`FileCache` 的 6 小時 TTL 原本只在讀取時判斷、過期檔從不刪除，本機已累積 135 MB／1084 檔且全部過期。新增 `FileCache.prune()`（含當機殘留的 `.json.tmp`；TTL 為負則不刪），`etl.sync` 每批收尾呼叫，清理失敗只記 warning。pytest +4，etl 全 162 綠；VM 實測過期檔被刪、批次 success。本機的 135 MB 會在下次跑批次時清掉。
@@ -454,15 +462,15 @@
   - [x] 程式：`basePath: "/phobos"`（常數放 `lib/base-path.ts`，next.config 與 `siteUrl()` 共用）；`siteUrl()` 補上前綴（sitemap／robots／OG／canonical 都靠它）；`DEFAULT_SITE_URL` 與 `.env.example` 改為 `https://abbc-space.tw`；`app/seo.test.ts` 補 `/phobos` 斷言
   - [x] 部署腳本：`deploy/deploy.sh` 健康檢查改打 `127.0.0.1:3000/phobos`；`deploy/Caddyfile` 與 `host-setup.sh` 改成網域＋子路徑版（repo 版本目前仍是 IP 版，與線上不同步）
   - [x] 線上：先 `git pull` 再 `deploy.sh`（腳本本身要先更新）→ batu 以 sudo 套用新 Caddyfile（`/phobos*`→3000、`/robots.txt` 暫轉 phobos、`/` 暫時 302 到 `/phobos`，待根站專案上線後替換；Caddy `redir` 要寫 `redir * /phobos 302`，否則第一個參數被當匹配器）
-  - [x] 文件：`spec/spec-05-deployment.md` 的網址、Caddy、健康檢查敘述
+  - [x] 文件：`archive/spec/spec-05-deployment.md` 的網址、Caddy、健康檢查敘述
   - 取捨：Next 預設 `trailingSlash: false`，`/phobos/` 會 308 到 `/phobos`；不改成 `true`（會連動全站與 API 網址）。`robots.txt` 必須在網域根目錄才有效，根站專案上線後要由它接手並列出 `/phobos/sitemap.xml`。
 
 - [ ] **多專案遷移（2026-12-14 起）**——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 `08-deploy-contract.md` §0、§2 動態。已開票（2026-12-14，`/to-tickets`）：`.scratch/multi-project-migration/issues/01`～`06`，依相依順序；01 與 02 可並行。
-  - [ ] **P1 — 改成 `/srv/phobos` 結構並部署到新機器 `abbc-web`**（Blocked by WebDevOps W03：已就緒）。`deploy/` 只留專案層；路徑改 `/srv/phobos/…`、帳號 `abbc-deploy`、`EnvironmentFile=/srv/phobos/shared/.env`；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；`deploy.sh` 可部署與回滾，`https://next.abbc-space.tw/phobos` 回 200；更新 spec-05 與本 DEVLOG。需要 sudo 的步驟由 batu 執行。
+  - [x] **P1 — 改成 `/srv/phobos` 結構並部署到新機器 `abbc-web`**（2026-12-14 完成；票 01–04）。`deploy/` 只留專案層；路徑改 `/srv/phobos/…`、帳號 `abbc-deploy`、`EnvironmentFile=/srv/phobos/shared/.env`；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；`deploy.sh` 可部署與回滾，`https://next.abbc-space.tw/phobos` 回 200；spec-05 與本 DEVLOG 已更新。實測見 spec-05 §6。
   - [ ] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
 
 - [ ] **下次開工待辦（2026-12-10 寫下）**——部署票只剩觀察項：
-  - [ ] **17:30 之後一次確認三件事**（查法見 `spec/spec-05-deployment.md` §3.3、§4.1）：
+  - [ ] **17:30 之後一次確認三件事**（查法見 `archive/spec/spec-05-deployment.md` §3.3、§4.1）：
     - [ ] 01:30 第一次自動備份有產生 dump（`ls -l ~/backups/`、`journalctl -u phobos-db-backup`）
     - [ ] 09:00 `morning` 與 17:30 `evening` 都在 `sync_runs` 留下 `success`（`journalctl -u "phobos-etl@*" --since today`）
     - [ ] 網站在 30 分鐘內反映新資料：頁尾「資料更新於」變成當天的批次時間
