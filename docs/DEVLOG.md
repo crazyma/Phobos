@@ -470,7 +470,8 @@
   - [ ] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷，已完成）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
     - [x] 手動執行寫入（2026-12-14 19:26，`sync_runs #16` manual `success`，經 flock、以 `abbc-deploy` 執行）。
     - [x] 球員頁球隊列排序鍵（W04 回饋）：同季同級別改依 team id 排序，SQL 與記憶體內皆有；測試 6/6 通過；`86e1016` 已部署，線上版本 = HEAD。
-    - [ ] **待 batu 執行**（sudo）：`sudo bash /srv/phobos/repo/deploy/install-etl-timers.sh`，之後才能驗 `list-timers`、第一次自動執行（票 06）。
+    - [x] timer 安裝（batu，2026-12-14 晚）：`install-etl-timers.sh` 完成，兩支 timer enabled＋active。`list-timers`：下次 **2026-12-15 09:00**（morning），接著 17:30（evening）。今天 17:30 已過，不會有自動執行。
+    - [ ] **第一次自動執行的結果**（2026-12-15 09:00 起）：成功或失敗都要寫進本 DEVLOG（票 06）。查法：`journalctl -u "phobos-etl@*" --since today`，以及 `sync_runs` 的最新一筆。
   - **過渡期規則（W06 切換前）**：兩台機器的 ETL 各寫各的 DB；`etl add-event`（manual event）**只加在舊機器**，加在新機器的會在 W06 被舊機器的 dump 覆蓋。若真的要在新機器加，要在本 DEVLOG 記下並回報。
   - **WebDevOps W04 回饋（待辦）**：球員頁的球隊列查詢沒有穩定排序鍵，還原後同季各隊順序改變。要補上穩定的排序鍵（例如加上 id 作為次要排序）。
 
