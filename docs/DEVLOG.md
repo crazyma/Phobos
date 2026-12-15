@@ -467,17 +467,17 @@
 
 - [ ] **多專案遷移（2026-12-14 起）**——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 `08-deploy-contract.md` §0、§2 動態。已開票（2026-12-14，`/to-tickets`）：`.scratch/multi-project-migration/issues/01`～`06`，依相依順序；01 與 02 可並行。
   - [x] **P1 — 改成 `/srv/phobos` 結構並部署到新機器 `abbc-web`**（2026-12-14 完成；票 01–04）。`deploy/` 只留專案層；路徑改 `/srv/phobos/…`、帳號 `abbc-deploy`、`EnvironmentFile=/srv/phobos/shared/.env`；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；`deploy.sh` 可部署與回滾，`https://next.abbc-space.tw/phobos` 回 200；spec-05 與本 DEVLOG 已更新。實測見 spec-05 §6。
-  - [ ] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷，已完成）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
+  - [x] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷，已完成；2026-12-15 完成，票 05、06）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
     - [x] 手動執行寫入（2026-12-14 19:26，`sync_runs #16` manual `success`，經 flock、以 `abbc-deploy` 執行）。
     - [x] 球員頁球隊列排序鍵（W04 回饋）：同季同級別改依 team id 排序，SQL 與記憶體內皆有；測試 6/6 通過；`86e1016` 已部署，線上版本 = HEAD。
     - [x] timer 安裝（batu，2026-12-14 晚）：`install-etl-timers.sh` 完成，兩支 timer enabled＋active。`list-timers`：下次 **2026-12-15 09:00**（morning），接著 17:30（evening）。今天 17:30 已過，不會有自動執行。
-    - [ ] **第一次自動執行的結果**（2026-12-15 09:00 起）：成功或失敗都要寫進本 DEVLOG（票 06）。查法：`journalctl -u "phobos-etl@*" --since today`，以及 `sync_runs` 的最新一筆。
+    - [x] **第一次自動執行的結果：成功**（2026-12-15 09:00 morning，票 06）。`phobos-etl@morning.service` 於 09:01:46 以 `sync_run #17 [morning] -> success` 完成，經 flock、以 `abbc-deploy` 執行，耗時約 1 分 46 秒。warning 與既往相同：`season_stats` 丟 5579／6038、`transactions` 16 個 team ref 設 NULL（皆為 ingested sportIds 之外的球隊，屬已知行為）。無失敗、無需回滾。下一次為 17:30 evening（同日稍後，結果另記於此）。
   - **過渡期規則（W06 切換前）**：兩台機器的 ETL 各寫各的 DB；`etl add-event`（manual event）**只加在舊機器**，加在新機器的會在 W06 被舊機器的 dump 覆蓋。若真的要在新機器加，要在本 DEVLOG 記下並回報。
   - **WebDevOps W04 回饋（待辦）**：球員頁的球隊列查詢沒有穩定排序鍵，還原後同季各隊順序改變。要補上穩定的排序鍵（例如加上 id 作為次要排序）。
 
 - [ ] **下次開工待辦（2026-12-10 寫下）**——部署票只剩觀察項：
   - [ ] **17:30 之後一次確認三件事**（查法見 `archive/spec/spec-05-deployment.md` §3.3、§4.1）：
-    - [ ] 01:30 第一次自動備份有產生 dump（`ls -l ~/backups/`、`journalctl -u phobos-db-backup`）
+    - [ ] 01:30 第一次自動備份有產生 dump（`ls -l ~/backups/`、`journalctl -u phobos-db-backup`）——**舊機器（Linode）項目**，新機器的備份改由 WebDevOps W05（cluster 層級備份）負責，不再於 Phobos 內觀察；W05 第一次自動備份觀察日為 2026-12-15 01:30（見 WebDevOps DEVLOG）。
     - [ ] 09:00 `morning` 與 17:30 `evening` 都在 `sync_runs` 留下 `success`（`journalctl -u "phobos-etl@*" --since today`）
     - [ ] 網站在 30 分鐘內反映新資料：頁尾「資料更新於」變成當天的批次時間
     - 三項都通過 → **票 03 結案**（勾驗收、Status 改 done、上面鏈條標 ✅）
