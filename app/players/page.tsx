@@ -1,10 +1,13 @@
 import { getPlayerSummaries } from "@/lib/services";
 import { SectionTitle } from "@/components/magazine/section-title";
 import { PlayersView } from "@/components/players/players-view";
+import { canonicalAlternates } from "@/lib/seo/open-graph";
 
 // ISR: 名冊變動不頻繁，30 分鐘再驗證即可（spec-02 §5）。ETL 完成後改 on-demand
 // revalidate 為 v2 open item。
 export const revalidate = 1800;
+
+export const metadata = { alternates: canonicalAlternates("/players") };
 
 export default async function PlayersPage() {
   const all = await getPlayerSummaries();

@@ -7,7 +7,7 @@ import type { Perspective } from "@/lib/glossary/schema";
 import { BandsTable } from "@/components/glossary/bands-table";
 import { GlossaryExamples } from "@/components/glossary/examples";
 import { RosterExamples } from "@/components/glossary/roster-examples";
-import { glossaryShareMetadata } from "@/lib/seo/open-graph";
+import { canonicalAlternates, glossaryShareMetadata } from "@/lib/seo/open-graph";
 
 // Prerendered term pages; unknown slugs 404 (spec-02 §2.5). A build renders
 // every page, so getRegistry()'s coverage check runs here (spec-04 §D
@@ -33,6 +33,7 @@ export async function generateMetadata({
   return {
     title: `${term.name_zh}（${term.name_en}）— Phobos`,
     description: term.blurb,
+    alternates: canonicalAlternates(`/glossary/${term.slug}`),
     openGraph: share.openGraph,
     twitter: share.twitter,
   };

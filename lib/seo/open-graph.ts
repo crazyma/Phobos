@@ -1,6 +1,15 @@
 import type { PlayerDetail } from "../services/player-detail.ts";
 import { siteUrl } from "../site.ts";
 
+/**
+ * Canonical URL for a page, as an absolute URL that already carries the /phobos
+ * prefix. Must be absolute: a relative value would resolve against metadataBase
+ * (the origin only) and drop the prefix.
+ */
+export function canonicalAlternates(pathname: string) {
+  return { canonical: siteUrl(pathname) };
+}
+
 const SITE_NAME = "Phobos — 台灣球員大聯盟";
 const SITE_DESCRIPTION = "記錄台灣球員在大聯盟（及 3A/2A）的表現與動態。";
 

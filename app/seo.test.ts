@@ -99,3 +99,23 @@ describe("SEO metadata routes", () => {
     expect(siteOpenGraph.images[0]).toMatch(/^https:\/\/[^/]+\/phobos\/og-default\.png$/);
   });
 });
+
+describe("canonical URLs", () => {
+  it("sets an absolute canonical (with the /phobos prefix) on every public page", async () => {
+    const home = await import("./page.tsx");
+    const players = await import("./players/page.tsx");
+    const glossary = await import("./glossary/page.tsx");
+    const player = await generatePlayerMetadata({
+      params: Promise.resolve({ id: String(TRACKED_ID) }),
+    });
+    const term = await generateGlossaryMetadata({
+      params: Promise.resolve({ slug: "wrc-plus" }),
+    });
+
+    expect(home.metadata.alternates?.canonical).toMatch(/^https:\/\/[^/]+\/phobos$/);
+    expect(players.metadata.alternates?.canonical).toMatch(/^https:\/\/[^/]+\/phobos\/players$/);
+    expect(glossary.metadata.alternates?.canonical).toMatch(/^https:\/\/[^/]+\/phobos\/glossary$/);
+    expect(player.alternates?.canonical).toMatch(new RegExp(`^https://[^/]+/phobos/players/${TRACKED_ID}$`));
+    expect(term.alternates?.canonical).toMatch(/^https:\/\/[^/]+\/phobos\/glossary\/wrc-plus$/);
+  });
+});

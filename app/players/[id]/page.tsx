@@ -6,7 +6,7 @@ import { SeasonStats } from "@/components/player-detail/season-stats";
 import { GameLog } from "@/components/player-detail/game-log";
 import { Timeline } from "@/components/player-detail/timeline";
 import { Upcoming } from "@/components/player-detail/upcoming";
-import { playerShareMetadata } from "@/lib/seo/open-graph";
+import { canonicalAlternates, playerShareMetadata } from "@/lib/seo/open-graph";
 import { MediaCarousel } from "@/components/player-detail/media-carousel";
 import { SeasonTrend } from "@/components/player-detail/season-trend";
 import { PLAYER_MEDIA_MOCK } from "@/lib/services/media.mock";
@@ -35,6 +35,7 @@ export async function generateMetadata({
   return {
     title: `${name}（${player.nameEn}）— Phobos`,
     description: `${name} 的大聯盟表現與動態：${player.statusSentence}。`,
+    alternates: canonicalAlternates(`/players/${playerId}`),
     openGraph: share.openGraph,
     twitter: share.twitter,
   };
