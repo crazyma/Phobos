@@ -291,7 +291,7 @@
     <tr><td data-label="項目">改 origin 與重新部署</td><td data-label="結果">備份 <code>.env</code> → 改 <code>NEXT_PUBLIC_SITE_URL</code> → <code>deploy.sh</code> 部署 <code>32f471f</code>（<code>.previous</code> = <code>86e1016</code>），在 DNS 切換之前完成</td></tr>
     <tr><td data-label="項目">部署後驗證（<code>next.abbc-space.tw/phobos</code>）</td><td data-label="結果">200；<code>phobos-build</code> = <code>32f471f</code>；og:url、sitemap（32 筆）、robots 皆為正式網域</td></tr>
     <tr><td data-label="項目">DNS 切換</td><td data-label="結果">2026-12-15 15:12（WebDevOps）；<code>abbc-space.tw/phobos</code>、<code>/phobos/players</code>、<code>/phobos/sitemap.xml</code>、<code>/phobos/robots.txt</code> 皆 200，<code>phobos-build</code> = <code>32f471f</code></td></tr>
-    <tr><td data-label="項目">切換後第一次自動 ETL</td><td data-label="結果">17:30 evening，結果見 DEVLOG</td></tr>
+    <tr><td data-label="項目">切換後第一次自動 ETL</td><td data-label="結果">2026-12-15 17:30 evening，<code>sync_run #18</code> <code>success</code>（約 51 秒）；warning 與既往相同，對帳 mismatch 2 筆（656413、691907，與 12-08 相同），詳見 DEVLOG</td></tr>
     </tbody>
     </table>
   </section>

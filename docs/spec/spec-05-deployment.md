@@ -158,7 +158,7 @@ ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 | 改 origin 與重新部署 | 備份 `.env` → 改 `NEXT_PUBLIC_SITE_URL` → `deploy.sh` 部署 `32f471f`（`.previous` = `86e1016`），在 DNS 切換之前完成 |
 | 部署後驗證（`next.abbc-space.tw/phobos`） | 200；`phobos-build` = `32f471f`；og:url、sitemap（32 筆）、robots 皆為正式網域 |
 | DNS 切換 | 2026-12-15 15:12（WebDevOps）；`abbc-space.tw/phobos`、`/phobos/players`、`/phobos/sitemap.xml`、`/phobos/robots.txt` 皆 200，`phobos-build` = `32f471f` |
-| 切換後第一次自動 ETL | 17:30 evening，結果見 DEVLOG |
+| 切換後第一次自動 ETL | 2026-12-15 17:30 evening，`sync_run #18` `success`（約 51 秒）；warning 與既往相同，對帳 mismatch 2 筆（656413、691907，與 12-08 相同），詳見 DEVLOG |
 
 ---
 

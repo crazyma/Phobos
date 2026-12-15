@@ -6,7 +6,7 @@
 - 03 — 網站與服務定義已在新機器上就緒
 - 外部依賴：WebDevOps W04（資料已搬到新機器）。W04 不在本 tracker 內，必須先完成才能開始這一票。
 
-**Status:** ready-for-agent
+**Status:** done（2026-12-14）
 
 - [x] 早晚兩支排程已由 batu 安裝並啟用（2026-12-14 20:xx，`install-etl-timers.sh` 完成，兩支 timer enabled＋active）
 - [x] 手動觸發一次批次，執行成功並寫入資料（2026-12-14 19:26，`sync_runs #16` manual `success`，`EXIT=0`；以 `abbc-deploy` 直接執行，經 flock）

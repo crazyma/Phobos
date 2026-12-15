@@ -465,7 +465,7 @@
   - [x] 文件：`archive/spec/spec-05-deployment.md` 的網址、Caddy、健康檢查敘述
   - 取捨：Next 預設 `trailingSlash: false`，`/phobos/` 會 308 到 `/phobos`；不改成 `true`（會連動全站與 API 網址）。`robots.txt` 必須在網域根目錄才有效，根站專案上線後要由它接手並列出 `/phobos/sitemap.xml`。
 
-- [ ] **多專案遷移（2026-12-14 起）**——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 `08-deploy-contract.md` §0、§2 動態。已開票（2026-12-14，`/to-tickets`）：`.scratch/multi-project-migration/issues/01`～`06`，依相依順序；01 與 02 可並行。
+- [x] **多專案遷移（2026-12-14 起；2026-12-15 完成：P1、P2、W06 皆完成，票 01–06 皆 done）**——依 WebDevOps 交辦 brief（私有 repo，內容不抄進本 repo）與部署規格 `08-deploy-contract.md` §0、§2 動態。已開票（2026-12-14，`/to-tickets`）：`.scratch/multi-project-migration/issues/01`～`06`，依相依順序；01 與 02 可並行。
   - [x] **P1 — 改成 `/srv/phobos` 結構並部署到新機器 `abbc-web`**（2026-12-14 完成；票 01–04）。`deploy/` 只留專案層；路徑改 `/srv/phobos/…`、帳號 `abbc-deploy`、`EnvironmentFile=/srv/phobos/shared/.env`；新機器建 DB 角色與資料庫（秘密隨機產生、不進 repo）；`deploy.sh` 可部署與回滾，`https://next.abbc-space.tw/phobos` 回 200；spec-05 與本 DEVLOG 已更新。實測見 spec-05 §6。
   - [x] **P2 — ETL 排程在新機器上執行**（Blocked by WebDevOps W04：資料搬遷，已完成；2026-12-15 完成，票 05、06）。早晚 timer 由 batu 安裝啟用；手動跑一次成功寫入；`systemctl list-timers` 可見下次執行；第一次自動執行結果寫入本 DEVLOG（成功或失敗都寫）；舊機器觀察項「01:30 備份」註明改由 WebDevOps W05 負責。
     - [x] 手動執行寫入（2026-12-14 19:26，`sync_runs #16` manual `success`，經 flock、以 `abbc-deploy` 執行）。
@@ -475,7 +475,10 @@
   - [x] **W06 第 1–3 步（2026-12-15，DNS 切換前提前執行）**：`.env` 備份為 `.env.bak-w06`（600）；`NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`；`deploy.sh` 部署 `origin/main` `32f471f`（release `20261215-114121-32f471f`，`.previous` = `86e1016`）。`next.abbc-space.tw/phobos` 驗證：`phobos-build` = `32f471f`，og:url、sitemap（32 筆）、robots 皆為正式網域。WebDevOps 獨立查核通過。
   - [x] **W06 DNS 切換完成（2026-12-15 15:12，WebDevOps）**：`abbc-space.tw`、`www` 已指向 `abbc-web`，正式憑證已取得。我驗證 `https://abbc-space.tw/phobos`、`/phobos/players`、`/phobos/sitemap.xml`、`/phobos/robots.txt` 皆 200，`phobos-build` = `32f471f`。舊機器保留觀察數日後由 WebDevOps 刪除（其 ETL 仍寫舊 DB，不影響正式站）。
   - [x] 收尾文件（2026-12-15）：spec-05 §0／§3／§5／§6／§7 更新、新增 §8（新機器上補錄 manual event 的指令）；`deploy/*.sh` 與 spec-05 的 `abbc-deploy@<IP>` 改為 SSH 別名 `abbc-web`。
-  - [ ] **切換後第一次自動 ETL：2026-12-15 17:30 evening**——成功或失敗都記在此（`journalctl -u "phobos-etl@*" --since today`、`sync_runs` 最新一筆）。
+  - [x] **切換後第一次自動 ETL：成功**（2026-12-15 17:30 evening）。`phobos-etl@evening.service` 17:30:17 啟動、17:31:10 結束，`sync_run #18 [evening] -> success`（17:30:18～17:31:09，約 51 秒）。我自己查了 journal 與 `sync_runs`。warning：`transactions` 16 個 team ref 設 NULL（與早上相同、已知行為）；**對帳 2 筆 mismatch，與 12-08 相同、未新增**：
+    - **656413 費爾柴德**：投影 `free_agent`／無隊，上游名單快照仍列 Tacoma(529)。事件鏈為 09-11 outright 到 Tacoma → 11-02 `declare_fa`，之後上游沒有新事件；投影符合事件，判斷為上游名單快照未更新。
+    - **691907 鄭宗哲**：投影 `dfa`／Detroit(116)，上游快照為 Santurce(685，冬季聯盟球隊，不在 `teams`)。最後事件為 12-07 `assign` 到 Santurce（解析不到隊，依既有規則 no-op）；11-27 DFA 之後上游沒有 outright／釋出／交易事件。
+    - 兩筆是否補 manual event：**等 batu 決定**（我的建議見回覆；補錄前先不動）。
   - **已知缺口（非 W06 驗收項）**：Phobos 目前不輸出 `<link rel="canonical">`（程式碼未設定），是既有狀況。是否補上，待 batu 決定。
   - **過渡期規則已結束（2026-12-15）**：manual event（`etl add-event`）改加在**新機器**（指令見 spec-05 §8）。舊機器 dump 時間為 11:40，之後舊機器不再加 manual event。
   - [x] **WebDevOps W04 回饋：球員頁球隊列排序鍵**——已完成，見上方 P2 子項（`86e1016`）。

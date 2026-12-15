@@ -4,9 +4,9 @@
 
 **Blocked by:** None — can start immediately（WebDevOps W03 已就緒：`/srv/phobos` 目錄、port 3000、Postgres 16 cluster 都已準備好）。
 
-**Status:** ready-for-agent
+**Status:** done（2026-12-14）
 
-- [ ] 腳本在 `abbc-web` 執行成功，建立 Phobos 專屬角色與資料庫，角色不與其他專案共用 — **待 batu 在新機器用 sudo 執行**
+- [x] 腳本在 `abbc-web` 執行成功，建立 Phobos 專屬角色與資料庫，角色不與其他專案共用 — batu 於 2026-12-14 以 sudo 執行（見票 03）；之後網站、W04 還原、ETL 皆以此角色連線運作
 - [x] 產生的環境設定檔權限為只有擁有者可讀寫，且不在 repo 內（本機替身測試：600；腳本只寫 `/srv/phobos/shared/`）
 - [x] 秘密為隨機產生；腳本不把密碼印到畫面或記錄（本機測試：輸出中找不到密碼）
 - [x] 用產生的連線設定能以 Phobos 專屬角色連上資料庫（本機測試：`phobos_app` 連上 `phobos`，腳本內建連線驗證）

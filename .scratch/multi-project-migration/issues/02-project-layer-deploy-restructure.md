@@ -4,13 +4,13 @@
 
 **Blocked by:** None — can start immediately（可與 01 並行）。
 
-**Status:** ready-for-agent
+**Status:** done（2026-12-14）
 
 - [x] 伺服器層的設定與其對應的備份設定已從 repo 移除（反向代理、雲端初始化、主機設定、sudoers、資料庫備份與其 timer）
 - [x] 網站與 ETL 的服務定義使用部署帳號，執行目錄與環境設定檔都指向 `/srv/phobos` 結構（`EnvironmentFile` 指向 shared 的 `.env`）
 - [x] 部署腳本的所有路徑改為 `/srv/phobos` 結構，release 命名為台灣時間的 `<YYYYMMDD-HHMMSS>-<sha>`
 - [x] ETL 鎖檔位於 shared 目錄，不在使用者家目錄
-- [ ] 所有改動在 repo 內可通過語法檢查與服務定義驗證 — **語法檢查已通過**（四支腳本 `bash -n`）；服務定義的 `systemd-analyze verify` 只能在 Linux 上跑，本機沒有，留到票 03 在 `abbc-web` 上執行
+- [x] 所有改動在 repo 內可通過語法檢查與服務定義驗證 — 語法檢查通過（腳本 `bash -n`）；服務定義的 `systemd-analyze verify` 已於票 03 在 `abbc-web` 由 `install-web-unit.sh` 成功執行
 
 **實作**（2026-12-14）：
 - 刪除：`Caddyfile`、`cloud-init.yaml`、`provision.sh`、`host-setup.sh`、`install-redeploy.sh`、`install-backup-timer.sh`、`backup-db.sh`、`phobos-db-backup.{service,timer}`。
