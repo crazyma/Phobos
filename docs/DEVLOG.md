@@ -478,8 +478,8 @@
   - [x] **切換後第一次自動 ETL：成功**（2026-12-15 17:30 evening）。`phobos-etl@evening.service` 17:30:17 啟動、17:31:10 結束，`sync_run #18 [evening] -> success`（17:30:18～17:31:09，約 51 秒）。我自己查了 journal 與 `sync_runs`。warning：`transactions` 16 個 team ref 設 NULL（與早上相同、已知行為）；**對帳 2 筆 mismatch，與 12-08 相同、未新增**：
     - **656413 費爾柴德**：投影 `free_agent`／無隊，上游名單快照仍列 Tacoma(529)。事件鏈為 09-11 outright 到 Tacoma → 11-02 `declare_fa`，之後上游沒有新事件；投影符合事件，判斷為上游名單快照未更新。
     - **691907 鄭宗哲**：投影 `dfa`／Detroit(116)，上游快照為 Santurce(685，冬季聯盟球隊，不在 `teams`)。最後事件為 12-07 `assign` 到 Santurce（解析不到隊，依既有規則 no-op）；11-27 DFA 之後上游沒有 outright／釋出／交易事件。
-    - 兩筆是否補 manual event：**等 batu 決定**（我的建議見回覆；補錄前先不動）。
-  - **已知缺口（非 W06 驗收項）**：Phobos 目前不輸出 `<link rel="canonical">`（程式碼未設定），是既有狀況。是否補上，待 batu 決定。
+    - **batu 決定（2026-12-15）**：兩筆都不補 manual event，維持現狀。691907 的根因是 `teams` 不含冬季聯盟球隊（685），對帳結果視為已知情況。
+  - [x] **canonical（2026-12-15，batu 同意建議）**：所有公開頁面（首頁、名冊、名詞索引、球員頁、名詞頁）輸出絕對網址的 `<link rel="canonical">`，含 `/phobos` 前綴。部署 `75c2083`，正式網域已驗證。
   - **過渡期規則已結束（2026-12-15）**：manual event（`etl add-event`）改加在**新機器**（指令見 spec-05 §8）。舊機器 dump 時間為 11:40，之後舊機器不再加 manual event。
   - [x] **WebDevOps W04 回饋：球員頁球隊列排序鍵**——已完成，見上方 P2 子項（`86e1016`）。
 

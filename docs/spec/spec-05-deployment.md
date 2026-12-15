@@ -125,7 +125,7 @@ ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 - 改 origin 的步驟：(1) 備份 `shared/.env`（`cp -p`，權限保持 600）；(2) 只改 `NEXT_PUBLIC_SITE_URL` 那一行，不印出其他值；(3) 執行 `deploy.sh` 重新 build；(4) 驗證 `phobos-build`、og:url、`/phobos/sitemap.xml`、`/phobos/robots.txt`。
 - 網域根目錄的 `robots.txt` 由主站提供；Phobos 只提供 `/phobos/robots.txt` 與 `/phobos/sitemap.xml`。
 - **資料還原後必須重新部署**：頁面是 ISR，預先產生的內容是 build 當下的資料，不重新 build 會停在舊內容最長 30 分鐘。
-- 已知缺口：網站目前不輸出 `<link rel="canonical">`（既有狀況，非部署造成）。是否補上待決定。
+- canonical：每個公開頁面都輸出絕對網址的 `<link rel="canonical">`（含 `/phobos` 前綴），由 `canonicalAlternates()`（`lib/seo/open-graph.ts`）產生。2026-12-15 補上，部署 `75c2083`。
 
 ---
 
@@ -165,7 +165,6 @@ ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 ## 7. 已知限制
 
 - Build 時抓 Google Fonts 偶發失敗，沒有重試機制；重跑部署即可。
-- 網站不輸出 `<link rel="canonical">`（見 §5）。
 
 ---
 
