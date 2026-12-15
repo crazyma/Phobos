@@ -5,7 +5,7 @@
 #   - 只有其中一個存在 → 中止（狀態不一致，需要人工判斷，不會硬蓋）
 #
 # 用法（batu 在外部終端機執行，會要求輸入 sudo 密碼）：
-#   ssh -t abbc-deploy@<IP> 'sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh [網站 origin]'
+#   ssh -t abbc-web 'sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh [網站 origin]'
 # 網站 origin 預設 https://next.abbc-space.tw（測試期間）；W06 切正式網域時改 .env 並重新 build。
 #
 # 資料庫密碼由本腳本隨機產生，只寫進 shared/.env（權限 600），不輸出、不經過任何人。

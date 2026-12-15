@@ -167,7 +167,7 @@
     <ul>
     <li>實測中發現並修正：第一次部署時 <code>.previous</code> 被寫成 <code>current</code> 自己（GNU <code>readlink -f</code> 對不存在的路徑仍會印出）。已修正並清空 VM 上的錯誤值。</li>
     <li>第二次部署失敗於 Next 的 Google Fonts 暫時性抓取（build 階段）；線上未切換，重跑即成功。長期修正（本地字型）待決。</li>
-    <li>與 WebDevOps 部署規格的差異：實作保留「最新 3 份＋上一版」（回滾需要），規格寫 3 份。已記在 spec-05 §3，待 WebDevOps 確認。</li>
+    <li>與 WebDevOps 部署規格的差異：實作保留「最新 3 份＋上一版」（回滾需要），規格當時寫 3 份。WebDevOps 已於 2026-12-14 把規格改為「最新 3 份＋<code>current</code>＋上一版」，兩邊一致（spec-05 §3）。</li>
     <li>舊版 spec-05（Linode 單機）已封存到 <code>docs/archive/spec/</code>；新版 <code>docs/spec/spec-05-deployment.md</code> 為新結構的 runbook。</li>
     </ul></li>
     </ul>
@@ -799,14 +799,17 @@
     <li class="done">timer 安裝（batu，2026-12-14 晚）：<code>install-etl-timers.sh</code> 完成，兩支 timer enabled＋active。<code>list-timers</code>：下次 <strong>2026-12-15 09:00</strong>（morning），接著 17:30（evening）。今天 17:30 已過，不會有自動執行。</li>
     <li class="done"><strong>第一次自動執行的結果：成功</strong>（2026-12-15 09:00 morning，票 06）。<code>phobos-etl@morning.service</code> 於 09:01:46 以 <code>sync_run #17 [morning] -&gt; success</code> 完成，經 flock、以 <code>abbc-deploy</code> 執行，耗時約 1 分 46 秒。warning 與既往相同：<code>season_stats</code> 丟 5579／6038、<code>transactions</code> 16 個 team ref 設 NULL（皆為 ingested sportIds 之外的球隊，屬已知行為）。無失敗、無需回滾。下一次為 17:30 evening（同日稍後，結果另記於此）。</li>
     </ul></li>
-    <li class="done"><strong>W06 第 1–3 步（2026-12-15，DNS 切換前提前執行）</strong>：<code>.env</code> 備份為 <code>.env.bak-w06</code>（600）；<code>NEXT_PUBLIC_SITE_URL</code> 改為 <code>https://abbc-space.tw</code>；<code>deploy.sh</code> 部署 <code>origin/main</code> <code>32f471f</code>（release <code>20261215-114121-32f471f</code>，<code>.previous</code> = <code>86e1016</code>）。<code>next.abbc-space.tw/phobos</code> 驗證：<code>phobos-build</code> = <code>32f471f</code>，og:url、sitemap（32 筆）、robots 皆為正式網域。WebDevOps 獨立查核通過。<strong>DNS 切換（15:30）後，<code>abbc-space.tw/phobos</code> 由 WebDevOps 驗收。</strong></li>
-    <li><strong>已知缺口（非 W06 驗收項）</strong>：Phobos 目前不輸出 <code>&lt;link rel=&quot;canonical&quot;&gt;</code>（程式碼未設定），是既有狀況。是否補上，待 batu 決定，不在切換期間改。</li>
-    <li><strong>過渡期規則（W06 切換前）</strong>：兩台機器的 ETL 各寫各的 DB；<code>etl add-event</code>（manual event）<strong>只加在舊機器</strong>，加在新機器的會在 W06 被舊機器的 dump 覆蓋。若真的要在新機器加，要在本 DEVLOG 記下並回報。</li>
-    <li><strong>WebDevOps W04 回饋（待辦）</strong>：球員頁的球隊列查詢沒有穩定排序鍵，還原後同季各隊順序改變。要補上穩定的排序鍵（例如加上 id 作為次要排序）。</li>
+    <li class="done"><strong>W06 第 1–3 步（2026-12-15，DNS 切換前提前執行）</strong>：<code>.env</code> 備份為 <code>.env.bak-w06</code>（600）；<code>NEXT_PUBLIC_SITE_URL</code> 改為 <code>https://abbc-space.tw</code>；<code>deploy.sh</code> 部署 <code>origin/main</code> <code>32f471f</code>（release <code>20261215-114121-32f471f</code>，<code>.previous</code> = <code>86e1016</code>）。<code>next.abbc-space.tw/phobos</code> 驗證：<code>phobos-build</code> = <code>32f471f</code>，og:url、sitemap（32 筆）、robots 皆為正式網域。WebDevOps 獨立查核通過。</li>
+    <li class="done"><strong>W06 DNS 切換完成（2026-12-15 15:12，WebDevOps）</strong>：<code>abbc-space.tw</code>、<code>www</code> 已指向 <code>abbc-web</code>，正式憑證已取得。我驗證 <code>https://abbc-space.tw/phobos</code>、<code>/phobos/players</code>、<code>/phobos/sitemap.xml</code>、<code>/phobos/robots.txt</code> 皆 200，<code>phobos-build</code> = <code>32f471f</code>。舊機器保留觀察數日後由 WebDevOps 刪除（其 ETL 仍寫舊 DB，不影響正式站）。</li>
+    <li class="done">收尾文件（2026-12-15）：spec-05 §0／§3／§5／§6／§7 更新、新增 §8（新機器上補錄 manual event 的指令）；<code>deploy/*.sh</code> 與 spec-05 的 <code>abbc-deploy@&lt;IP&gt;</code> 改為 SSH 別名 <code>abbc-web</code>。</li>
+    <li class=""><strong>切換後第一次自動 ETL：2026-12-15 17:30 evening</strong>——成功或失敗都記在此（<code>journalctl -u &quot;phobos-etl@*&quot; --since today</code>、<code>sync_runs</code> 最新一筆）。</li>
+    <li><strong>已知缺口（非 W06 驗收項）</strong>：Phobos 目前不輸出 <code>&lt;link rel=&quot;canonical&quot;&gt;</code>（程式碼未設定），是既有狀況。是否補上，待 batu 決定。</li>
+    <li><strong>過渡期規則已結束（2026-12-15）</strong>：manual event（<code>etl add-event</code>）改加在<strong>新機器</strong>（指令見 spec-05 §8）。舊機器 dump 時間為 11:40，之後舊機器不再加 manual event。</li>
+    <li class="done"><strong>WebDevOps W04 回饋：球員頁球隊列排序鍵</strong>——已完成，見上方 P2 子項（<code>86e1016</code>）。</li>
     </ul></li>
     </ul>
     <ul class="todo">
-    <li class=""><strong>下次開工待辦（2026-12-10 寫下）</strong>——部署票只剩觀察項：
+    <li class=""><strong>下次開工待辦（2026-12-10 寫下）</strong>——⚠️ 以下是<strong>舊機器（Linode）</strong>的待辦，2026-12-15 W06 切換後已失效（機器將由 WebDevOps 刪除），保留當歷史紀錄；新機器的觀察見上方「多專案遷移」項：
     <ul class="todo">
     <li class=""><strong>17:30 之後一次確認三件事</strong>（查法見 <code>archive/spec/spec-05-deployment.md</code> §3.3、§4.1）：
     <ul class="todo">

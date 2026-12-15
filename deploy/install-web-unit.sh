@@ -3,7 +3,7 @@
 # 只安裝、設為開機啟動；不 start。網站由 deploy.sh 第一次切換 current 之後才會真正跑起來。
 #
 # 用法（batu 在外部終端機執行，會要求輸入 sudo 密碼）：
-#   ssh -t abbc-deploy@<IP> 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-web-unit.sh'
+#   ssh -t abbc-web 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-web-unit.sh'
 set -euo pipefail
 
 REPO_DIR=/srv/phobos/repo

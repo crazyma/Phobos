@@ -3,7 +3,7 @@
 # 可重複執行。帳號與 journal 權限由 WebDevOps 處理，本腳本不再改使用者群組。
 #
 # 用法（batu 在外部終端機執行，會要求輸入 sudo 密碼）：
-#   ssh -t abbc-deploy@<IP> 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-etl-timers.sh'
+#   ssh -t abbc-web 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-etl-timers.sh'
 set -euo pipefail
 
 REPO_DIR=/srv/phobos/repo

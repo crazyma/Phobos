@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 一鍵更新部署（票 05；路徑改為 /srv/phobos 結構見票 02）。以部署帳號 abbc-deploy 執行，從 Mac：
-#   ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh'            # 部署 origin/main
-#   ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh <ref>'      # 部署指定 branch／commit
-#   ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'   # 切回上一版（不重跑 migration）
+#   ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh'            # 部署 origin/main
+#   ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh <ref>'      # 部署指定 branch／commit
+#   ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh rollback'   # 切回上一版（不重跑 migration）
 #
 # 每次部署都匯出成一個新的 release 目錄，在那裡安裝相依、migration、build；全部成功
 # 才把 current 原子地切過去並重啟網站。切換之前任何一步失敗，網站繼續由舊版服務。

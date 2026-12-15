@@ -4,7 +4,7 @@
 
 > 照著做就能把 Phobos 部署到 `abbc-web`、並維運它的步驟。伺服器層（Caddy、sudoers、`/srv` 目錄、Postgres cluster、備份）由 WebDevOps 負責，本文只寫**專案層**：Phobos 自己的 unit、部署腳本、一次性設定腳本。舊機器的做法已封存於 `archive/spec/spec-05-deployment.md`。
 >
-> ⚠️ **repo 是公開的**：IP、密碼、sudo 密碼、token 一律不寫進本文或 repo，以 `<IP>` 代替，實際位址見 WebDevOps 文件。
+> ⚠️ **repo 是公開的**：IP、密碼、sudo 密碼、token 一律不寫進本文或 repo。SSH 一律用別名 `abbc-web`（設在 batu 本機 `~/.ssh/config`，`User abbc-deploy`），實際位址見 WebDevOps 文件。
 
 ---
 
@@ -22,7 +22,7 @@
 | 反向代理 | Caddy：`/phobos`、`/phobos/*` → `127.0.0.1:3000`；服務沒跑時回 502 | WebDevOps |
 | 免密碼 sudo | 只有 `systemctl restart phobos-web.service` 一條 | WebDevOps（sudoers） |
 | 網域根目錄 `robots.txt` | 由主站提供；Phobos 只提供 `/phobos/robots.txt`、`/phobos/sitemap.xml` | WebDevOps（主站） |
-| 正式網域 | `abbc-space.tw` 仍指向舊機器，**切換前不要對正式網域部署** | WebDevOps（W06） |
+| 正式網域 | `abbc-space.tw`、`www` 於 2026-12-15 15:12 切到 `abbc-web`（W06）；舊機器保留觀察數日後由 WebDevOps 刪除 | WebDevOps（W06） |
 
 部署帳號 `abbc-deploy` 只用 SSH 金鑰登入；**部署本身不需要 sudo**。需要 sudo 的步驟（安裝 unit、建 DB）一律由 batu 在外部終端機執行。
 
@@ -35,13 +35,13 @@
 ### 1.1 clone repo（不需 sudo）
 
 ```bash
-ssh abbc-deploy@<IP> 'git clone https://github.com/crazyma/Phobos.git /srv/phobos/repo'
+ssh abbc-web 'git clone https://github.com/crazyma/Phobos.git /srv/phobos/repo'
 ```
 
 ### 1.2 建立 DB 角色與資料庫，產生 `.env`（batu 執行，輸入 sudo 密碼）
 
 ```bash
-ssh -t abbc-deploy@<IP> 'sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh [網站 origin]'
+ssh -t abbc-web 'sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh [網站 origin]'
 ```
 
 - 網站 origin 預設 `https://next.abbc-space.tw`（測試期間）。切正式網域（W06）時，見 §5。
@@ -52,7 +52,7 @@ ssh -t abbc-deploy@<IP> 'sudo bash /srv/phobos/repo/deploy/setup-db-and-env.sh [
 ### 1.3 安裝網站服務定義（batu 執行，輸入 sudo 密碼）
 
 ```bash
-ssh -t abbc-deploy@<IP> 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-web-unit.sh'
+ssh -t abbc-web 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/install-web-unit.sh'
 ```
 
 安裝 `phobos-web.service`、`systemd-analyze verify`、`daemon-reload`、`enable`。**不 start**：網站由第一次部署的 `restart` 啟動。
@@ -64,9 +64,9 @@ ssh -t abbc-deploy@<IP> 'cd /srv/phobos/repo && git pull -q && sudo bash deploy/
 從 Mac 執行，部署帳號不需 sudo：
 
 ```bash
-ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh'              # 部署 origin/main（平常用這個）
-ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh <ref>'        # 部署指定 branch／commit
-ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'     # 切回上一版（§4）
+ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh'              # 部署 origin/main（平常用這個）
+ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh <ref>'        # 部署指定 branch／commit
+ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh rollback'     # 切回上一版（§4）
 ```
 
 > 注意：部署的是 `origin/main`，所以要改的程式先 push。部署腳本本身從 repo 目前的版本執行；若改了 `deploy.sh`，要先 `git pull` 再部署，見 §6 的紀錄。
@@ -98,7 +98,7 @@ ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'     # 切
 ## 3. release 保留與目錄
 
 - 保留**最新 3 份**，並另外保留**上一版**（回滾目標）。目前與上一版永遠不刪。
-- ⚠️ 與 WebDevOps 的部署規格 §0「保留最新 3 份」有一個差異：實作多保留一份上一版，因為回滾需要它。是否調整，待 WebDevOps 確認後再決定。
+- 與 WebDevOps 部署規格 `08` §0 一致（2026-12-14 該規格已改為「最新 3 份＋`current`＋上一版」，最多 5 份）。
 - 目錄狀態檔：`releases/.previous`（記錄上一版的絕對路徑；第一次部署為空）。
 - 執行中的 ETL 批次繼續用它啟動時的 release；新批次會自動用新的 `current/etl`。
 
@@ -107,7 +107,7 @@ ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'     # 切
 ## 4. 回滾
 
 ```bash
-ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
+ssh abbc-web 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 ```
 
 - 切回 `.previous`，重啟網站，等 200。**不重跑 build，不回滾 migration。**
@@ -117,13 +117,15 @@ ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 
 ---
 
-## 5. 網域與 Origin（W06 切換前後）
+## 5. 網域與 Origin
 
 - 站台掛在 `/phobos`（Next `basePath`，常數在 `lib/base-path.ts`）。手寫的絕對網址一律走 `siteUrl()`。
 - `NEXT_PUBLIC_SITE_URL` 只放 origin（不含 `/phobos`），且**在 build 時寫死**。改了要重新部署（重新 build）。
-- 測試期間：`https://next.abbc-space.tw`。
-- W06 切正式網域時：(1) WebDevOps 改 Caddy；(2) batu 把 `shared/.env` 的 `NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`（改前先備份原檔）；(3) 執行 `deploy.sh` 重新 build。
-- 切換 DNS 前，**不要**對正式網域部署；舊機器 `phobos-web` 仍服務正式網域，直到 W06。
+- **現況（2026-12-15 起）**：`NEXT_PUBLIC_SITE_URL=https://abbc-space.tw`，正式網域由 `abbc-web` 服務。`https://next.abbc-space.tw/phobos` 仍可連到同一個網站（測試入口），但頁面裡的 og:url、sitemap 等寫的是正式網域。
+- 改 origin 的步驟：(1) 備份 `shared/.env`（`cp -p`，權限保持 600）；(2) 只改 `NEXT_PUBLIC_SITE_URL` 那一行，不印出其他值；(3) 執行 `deploy.sh` 重新 build；(4) 驗證 `phobos-build`、og:url、`/phobos/sitemap.xml`、`/phobos/robots.txt`。
+- 網域根目錄的 `robots.txt` 由主站提供；Phobos 只提供 `/phobos/robots.txt` 與 `/phobos/sitemap.xml`。
+- **資料還原後必須重新部署**：頁面是 ISR，預先產生的內容是 build 當下的資料，不重新 build 會停在舊內容最長 30 分鐘。
+- 已知缺口：網站目前不輸出 `<link rel="canonical">`（既有狀況，非部署造成）。是否補上待決定。
 
 ---
 
@@ -141,17 +143,46 @@ ssh abbc-deploy@<IP> 'bash /srv/phobos/repo/deploy/deploy.sh rollback'
 | 保留份數 | 以 `deploy.sh` 的清理程式碼在暫存目錄測試：6 份、`rel`＝最新、`prev`＝較舊的一份 → 留下最新 3 份加上 `prev`，刪除其餘兩份 |
 | 服務 | `phobos-web` active；`systemctl is-enabled` 為 enabled |
 
-### 6.2 待驗證（票 05、06）
+### 6.2 2026-12-14～15（P2，票 05、06）
 
-- ETL 排程安裝與首次自動執行：待 W04（資料搬遷）完成後，由 batu 安裝；第一次自動執行的結果寫入 DEVLOG。
+| 項目 | 結果 |
+|---|---|
+| ETL timer 安裝 | batu 執行 `install-etl-timers.sh`；morning／evening 兩支 timer enabled＋active |
+| 手動執行 | 2026-12-14 19:26，`sync_run #16` manual `success`，經 flock、以 `abbc-deploy` 執行 |
+| 第一次自動執行 | 2026-12-15 09:00 morning，`sync_run #17` `success`，約 1 分 46 秒；warning 與既往相同 |
+
+### 6.3 2026-12-15（W06，正式網域）
+
+| 項目 | 結果 |
+|---|---|
+| 改 origin 與重新部署 | 備份 `.env` → 改 `NEXT_PUBLIC_SITE_URL` → `deploy.sh` 部署 `32f471f`（`.previous` = `86e1016`），在 DNS 切換之前完成 |
+| 部署後驗證（`next.abbc-space.tw/phobos`） | 200；`phobos-build` = `32f471f`；og:url、sitemap（32 筆）、robots 皆為正式網域 |
+| DNS 切換 | 2026-12-15 15:12（WebDevOps）；`abbc-space.tw/phobos`、`/phobos/players`、`/phobos/sitemap.xml`、`/phobos/robots.txt` 皆 200，`phobos-build` = `32f471f` |
+| 切換後第一次自動 ETL | 17:30 evening，結果見 DEVLOG |
 
 ---
 
 ## 7. 已知限制
 
-- 網站與 ETL 的排程尚未在新機器上啟用（票 05）。目前只有網站服務。
 - Build 時抓 Google Fonts 偶發失敗，沒有重試機制；重跑部署即可。
-- 保留份數的差異見 §3，尚未與 WebDevOps 決定。
+- 網站不輸出 `<link rel="canonical">`（見 §5）。
+
+---
+
+## 8. 手動維護（補錄 manual event 等）
+
+過渡期（W06 前）規定只在舊機器加 manual event；**2026-12-15 起 manual event 加在新機器**。在 `abbc-web` 上跑 ETL 的維護指令時，用和排程相同的 flock 鎖，避免與批次重疊：
+
+```bash
+ssh abbc-web 'cd /srv/phobos/current/etl && flock -w 600 /srv/phobos/shared/phobos-etl.lock \
+  /home/abbc-deploy/.local/bin/uv run --frozen etl add-event \
+  --player-id N --type T --date YYYY-MM-DD [--to-team-id N] [--from-team-id N] \
+  [--il-detail il_10] [--description "..."] [--announced YYYY-MM-DD]'
+```
+
+- 其他子指令（`resync`、`reproject`、`backfill`、`prune-raw`）用法相同，只換掉 `add-event` 與參數。
+- 指令說明見 `spec-03-etl-pipeline.md` §7；新增事件後會自動 reproject。
+- 補錄後，網站最長 30 分鐘內反映（ISR）。
 
 ---
 
