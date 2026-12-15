@@ -472,6 +472,8 @@
     - [x] 球員頁球隊列排序鍵（W04 回饋）：同季同級別改依 team id 排序，SQL 與記憶體內皆有；測試 6/6 通過；`86e1016` 已部署，線上版本 = HEAD。
     - [x] timer 安裝（batu，2026-12-14 晚）：`install-etl-timers.sh` 完成，兩支 timer enabled＋active。`list-timers`：下次 **2026-12-15 09:00**（morning），接著 17:30（evening）。今天 17:30 已過，不會有自動執行。
     - [x] **第一次自動執行的結果：成功**（2026-12-15 09:00 morning，票 06）。`phobos-etl@morning.service` 於 09:01:46 以 `sync_run #17 [morning] -> success` 完成，經 flock、以 `abbc-deploy` 執行，耗時約 1 分 46 秒。warning 與既往相同：`season_stats` 丟 5579／6038、`transactions` 16 個 team ref 設 NULL（皆為 ingested sportIds 之外的球隊，屬已知行為）。無失敗、無需回滾。下一次為 17:30 evening（同日稍後，結果另記於此）。
+  - [x] **W06 第 1–3 步（2026-12-15，DNS 切換前提前執行）**：`.env` 備份為 `.env.bak-w06`（600）；`NEXT_PUBLIC_SITE_URL` 改為 `https://abbc-space.tw`；`deploy.sh` 部署 `origin/main` `32f471f`（release `20261215-114121-32f471f`，`.previous` = `86e1016`）。`next.abbc-space.tw/phobos` 驗證：`phobos-build` = `32f471f`，og:url、sitemap（32 筆）、robots 皆為正式網域。WebDevOps 獨立查核通過。**DNS 切換（15:30）後，`abbc-space.tw/phobos` 由 WebDevOps 驗收。**
+  - **已知缺口（非 W06 驗收項）**：Phobos 目前不輸出 `<link rel="canonical">`（程式碼未設定），是既有狀況。是否補上，待 batu 決定，不在切換期間改。
   - **過渡期規則（W06 切換前）**：兩台機器的 ETL 各寫各的 DB；`etl add-event`（manual event）**只加在舊機器**，加在新機器的會在 W06 被舊機器的 dump 覆蓋。若真的要在新機器加，要在本 DEVLOG 記下並回報。
   - **WebDevOps W04 回饋（待辦）**：球員頁的球隊列查詢沒有穩定排序鍵，還原後同季各隊順序改變。要補上穩定的排序鍵（例如加上 id 作為次要排序）。
 
